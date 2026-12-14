@@ -10,18 +10,18 @@
   const $$ = (sel, el) => Array.from((el || doc).querySelectorAll(sel));
   const esc = U.esc;
   const money = U.money;
-  const DAYS = ['день', 'дня', 'дней'];
+  const DAYS = [G.t('день'), G.t('дня'), G.t('дней')];
 
   const TABS = [
-    { id: 'work', name: 'Работа', icon: 'work' },
-    { id: 'home', name: 'Дом', icon: 'home' },
-    { id: 'transport', name: 'Транспорт', icon: 'transport' },
-    { id: 'wardrobe', name: 'Гардероб', icon: 'wardrobe' },
-    { id: 'market', name: 'Инвестиции', icon: 'market' },
-    { id: 'bank', name: 'Банк', icon: 'bank' },
-    { id: 'skills', name: 'Обучение', icon: 'skills' },
-    { id: 'goals', name: 'Цели', icon: 'g_goals' },
-    { id: 'stats', name: 'Статистика', icon: 'stats' },
+    { id: 'work', name: G.t('Работа'), icon: 'work' },
+    { id: 'home', name: G.t('Дом'), icon: 'home' },
+    { id: 'transport', name: G.t('Транспорт'), icon: 'transport' },
+    { id: 'wardrobe', name: G.t('Гардероб'), icon: 'wardrobe' },
+    { id: 'market', name: G.t('Инвестиции'), icon: 'market' },
+    { id: 'bank', name: G.t('Банк'), icon: 'bank' },
+    { id: 'skills', name: G.t('Обучение'), icon: 'skills' },
+    { id: 'goals', name: G.t('Цели'), icon: 'g_goals' },
+    { id: 'stats', name: G.t('Статистика'), icon: 'stats' },
   ];
 
   let store = null;
@@ -30,7 +30,9 @@
   let workBuilt = false;
   let forecastKey = '';
   let ladderKey = '';
-  const newDraft = () => ({ name: '', avatar: 0, country: C().startCountry, currency: (C().countries.find((x) => x.id === C().startCountry) || {}).cur || 'EUR' });
+  // Смена языка перезагружает страницу: черновик создания персонажа переживает перезагрузку
+  const readDraft = () => { try { return JSON.parse(root.sessionStorage.getItem('dg.draft') || 'null'); } catch (e) { return null; } };
+  const newDraft = () => Object.assign({ name: '', avatar: 0, country: C().startCountry, currency: (C().countries.find((x) => x.id === C().startCountry) || {}).cur || 'EUR' }, readDraft() || {});
   let draft = newDraft();
   const modals = [];
 
@@ -105,8 +107,8 @@
       title: o.title,
       body: o.body,
       actions: [
-        { label: o.cancel || 'Отмена', kind: 'ghost' },
-        { label: o.ok || 'Да', kind: o.danger ? 'danger' : 'primary', onClick: () => { onOk(); } },
+        { label: o.cancel || G.t('Отмена'), kind: 'ghost' },
+        { label: o.ok || G.t('Да'), kind: o.danger ? 'danger' : 'primary', onClick: () => { onOk(); } },
       ],
     });
   }
@@ -118,11 +120,9 @@
       '<button type="button" class="av-pick" role="radio" data-avatar="' + i + '" aria-checked="' + (d.avatar === i) + '" aria-label="' + esc(c.name) + '">' +
       '<span class="av-face">' + G.avatar(i, 3, 64) + '</span><span class="av-name">' + esc(c.name) + '</span></button>').join('');
     const opt = (list, cur, label) => list.map((x) => '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(label(x)) + '</option>').join('');
+    const langs = G.LANGS.map((l) => '<option value="' + l.id + '"' + (l.id === G.lang ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('');
     return (
-      '<label>Персонаж</label><div class="av-grid" role="radiogroup" aria-label="Персонаж">' + chars + '</div>' +
-      '<label for="pick-country">Страна</label><select id="pick-country" class="select">' + opt(cfg.countries, d.country, (x) => x.name) + '</select>' +
-      '<label for="pick-cur">Валюта</label><select id="pick-cur" class="select">' + opt(cfg.currencies, d.currency, (x) => x.name + ' (' + x.sym.trim() + ')') + '</select>' +
-      '<p class="hint">Валюта меняет только показ сумм: экономика одна для всех стран.</p>'
+      G.t('<label for="pick-lang">Язык</label><select id="pick-lang" class="select">') + langs + G.t('</select><label>Персонаж</label><div class="av-grid" role="radiogroup" aria-label="Персонаж">') + chars + G.t('</div><label for="pick-country">Страна</label><select id="pick-country" class="select">') + opt(cfg.countries, d.country, (x) => x.name) + G.t('</select><label for="pick-cur">Валюта</label><select id="pick-cur" class="select">') + opt(cfg.currencies, d.currency, (x) => x.name + ' (' + x.sym.trim() + ')') + G.t('</select><p class="hint">Валюта меняет только значок: цены везде как в евро.</p>')
     );
   }
   // onChange вызывается после каждого выбора; d обновляется на месте
@@ -141,6 +141,8 @@
       onChange('country');
     });
     cu.addEventListener('change', () => { d.currency = cu.value; onChange('currency'); });
+    const lg = $('#pick-lang', root_);
+    lg.addEventListener('change', () => { d.lang = lg.value; onChange('lang'); });
   }
 
   // ---------- Экран создания персонажа ----------
@@ -153,26 +155,24 @@
     el.innerHTML =
       '<div class="create">' +
       '<div class="create-art" id="create-avatar">' + G.avatar(draft.avatar, 0, 132) + '</div>' +
-      '<h1>' + esc(cfg.title) + '</h1>' +
-      '<p class="lead" id="create-lead"></p>' +
-      '<form id="create-form" class="card form">' +
-      '<label for="player-name">Имя</label>' +
-      '<input id="player-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words" placeholder="Как тебя зовут?" value="' + esc(draft.name) + '">' +
+      '<h1>' + esc(cfg.title) + G.t('</h1><p class="lead" id="create-lead"></p><form id="create-form" class="card form"><label for="player-name">Имя</label><input id="player-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words" placeholder="Как тебя зовут?" value="') + esc(draft.name) + '">' +
       pickersMarkup(draft) +
-      '<button class="btn primary big" type="submit">Начать карьеру</button>' +
-      '</form>' +
-      '<p class="fine" id="create-fine"></p>' +
-      '</div>';
+      G.t('<button class="btn primary big" type="submit">Начать карьеру</button></form><p class="fine" id="create-fine"></p></div>');
     const text = () => {
       G.setCurrency(draft.currency);
       const ctry = cfg.countries.find((x) => x.id === draft.country);
-      $('#create-lead').textContent = 'Диплом вручили вчера. Сегодня у тебя ' + money(cfg.startCash) + ', комната в общежитии и очень большие планы.';
-      $('#create-fine').textContent = 'Цель: не обанкротиться и стать самым богатым человеком ' + ctry.of + '.';
+      $('#create-lead').textContent = G.t('Диплом вручили вчера. Сегодня у тебя ') + money(cfg.startCash) + G.t(', комната в общежитии и очень большие планы.');
+      $('#create-fine').textContent = G.tf('Цель: не обанкротиться и стать самым богатым человеком {c}.', { c: ctry.of });
     };
     text();
     const input = $('#player-name', el);
     input.addEventListener('input', () => { draft.name = input.value; });
     bindPickers(el, draft, (what) => {
+      if (what === 'lang') {
+        try { root.sessionStorage.setItem('dg.draft', JSON.stringify({ name: draft.name, avatar: draft.avatar, country: draft.country, currency: draft.currency })); } catch (e) {}
+        G.setLang(draft.lang);
+        return;
+      }
       if (what === 'avatar') $('#create-avatar').innerHTML = G.avatar(draft.avatar, 0, 132);
       text();
     });
@@ -186,13 +186,13 @@
   // Профиль в меню: сменить персонажа, страну, валюту без потери прогресса
   function openProfile() {
     const s0 = store.get();
-    const d = { avatar: s0.player.avatar, country: s0.player.country, currency: s0.player.currency };
+    const d = { avatar: s0.player.avatar, country: s0.player.country, currency: s0.player.currency, lang: G.lang };
     const entry = openModal({
-      title: 'Профиль',
+      title: G.t('Профиль'),
       body: '<div class="form profile-form">' + pickersMarkup(d) + '</div>',
       actions: [
-        { label: 'Отмена', kind: 'ghost' },
-        { label: 'Сохранить', kind: 'primary', onClick: () => { const r = store.dispatch('setProfile', d); if (r && r.ok) { G.audio.play('buy'); hudKey = ''; forecastKey = ''; ladderKey = ''; G.ui.refresh(); } } },
+        { label: G.t('Отмена'), kind: 'ghost' },
+        { label: G.t('Сохранить'), kind: 'primary', onClick: () => { const r = store.dispatch('setProfile', d); if (r && r.ok) { G.audio.play('buy'); hudKey = ''; forecastKey = ''; ladderKey = ''; G.ui.refresh(); if (d.lang && d.lang !== G.lang) G.setLang(d.lang); } } },
       ],
     });
     bindPickers(entry.el, d, () => {});
@@ -202,6 +202,7 @@
   function showGame() {
     $('#screen-create').hidden = true;
     $('#screen-create').innerHTML = '';
+    try { root.sessionStorage.removeItem('dg.draft'); } catch (e) {}
     $('#screen-game').hidden = false;
     tab = 'work';
     hudKey = '';
@@ -259,18 +260,9 @@
       '<div class="who"><div class="avatar">' + G.avatar(s.player.avatar, s.clothes, 44) + '</div>' +
       '<div class="who-text"><div class="who-name">' + esc(s.player.name) + '</div><span class="chip">' + esc(st.name) + '</span></div></div>' +
       '<div class="hud-actions">' +
-      '<button class="iconbtn" type="button" data-act="sound" aria-label="' + (snd ? 'Выключить звук' : 'Включить звук') + '" aria-pressed="' + snd + '">' + G.pic(snd ? 'sound' : 'mute', 30) + '</button>' +
-      '<button class="iconbtn" type="button" data-act="theme" aria-label="Сменить тему">' + G.pic(isDark() ? 'sun' : 'moon', 30) + '</button>' +
-      '<button class="iconbtn" type="button" data-act="menu" aria-label="Меню">' + G.pic('dots', 30) + '</button>' +
-      '</div></div>' +
-      '<div class="hud-money">' +
-      '<div class="money-col"><div class="lbl">Наличные</div><div class="cash num" id="hud-cash"></div>' +
-      '<div class="net-line">Капитал <b class="num" id="hud-net"></b></div></div>' +
-      '<button class="end-day" id="end-day" type="button" data-act="end-day">' + G.pic('moon', 24) + '<span id="end-day-label"></span></button>' +
+      '<button class="iconbtn" type="button" data-act="sound" aria-label="' + (snd ? G.t('Выключить звук') : G.t('Включить звук')) + '" aria-pressed="' + snd + '">' + G.pic(snd ? 'sound' : 'mute', 30) + G.t('</button><button class="iconbtn" type="button" data-act="theme" aria-label="Сменить тему">') + G.pic(isDark() ? 'sun' : 'moon', 30) + G.t('</button><button class="iconbtn" type="button" data-act="menu" aria-label="Меню">') + G.pic('dots', 30) + G.t('</button></div></div><div class="hud-money"><div class="money-col"><div class="lbl">Наличные</div><div class="cash num" id="hud-cash"></div><div class="net-line">Капитал <b class="num" id="hud-net"></b></div></div><button class="end-day" id="end-day" type="button" data-act="end-day">') + G.pic('moon', 24) + '<span id="end-day-label"></span></button>' +
       '</div>' +
-      '<div class="energy"><span class="energy-ico">' + G.pic('bolt', 20) + '</span>' +
-      '<div class="bar" role="img" aria-label="Энергия"><div class="fill" id="hud-fill"></div></div>' +
-      '<b class="num" id="hud-energy"></b></div>'
+      '<div class="energy"><span class="energy-ico">' + G.pic('bolt', 20) + G.t('</span><div class="bar" role="img" aria-label="Энергия"><div class="fill" id="hud-fill"></div></div><b class="num" id="hud-energy"></b></div>')
     );
   }
 
@@ -302,7 +294,7 @@
   // Новый статус: короткое поздравление
   let lastStatus = null;
   function checkStatus(st) {
-    if (lastStatus && lastStatus !== st.id) { G.audio.play('levelup'); confetti(40); toast('Новый статус: ' + st.name); }
+    if (lastStatus && lastStatus !== st.id) { G.audio.play('levelup'); confetti(40); toast(G.t('Новый статус: ') + st.name); }
     lastStatus = st.id;
   }
 
@@ -319,7 +311,7 @@
     animateCash(s.cash);
     setText('#hud-net', U.compact(net));
     setText('#hud-energy', s.energy + ' / ' + s.energyMax);
-    setText('#end-day-label', 'День ' + s.day + ' · Завершить');
+    setText('#end-day-label', G.t('День ') + s.day + G.t(' · Завершить'));
     const fill = $('#hud-fill');
     if (fill) fill.style.width = (s.energyMax ? U.clamp((s.energy / s.energyMax) * 100, 0, 100) : 0) + '%';
     const btn = $('#end-day');
@@ -356,10 +348,10 @@
   const courseName = (id, fromLevel) => C().skills.find((x) => x.id === id).courses[fromLevel - 1];
 
   const reqChips = (reqs) => reqs.map((r) => {
-    const label = r.key === 'clothes' ? 'Одежда: ' + C().clothes[r.need].name : skillName(r.key) + ' ' + (r.ok ? r.need : r.have + '/' + r.need);
+    const label = r.key === 'clothes' ? G.t('Одежда: ') + C().clothes[r.need].name : skillName(r.key) + ' ' + (r.ok ? r.need : r.have + '/' + r.need);
     return '<span class="req ' + (r.ok ? 'ok' : '') + '">' + esc(label) + '</span>';
   }).join('');
-  const tapText = (v) => money(v, { decimals: v % 100 !== 0 }) + ' за тап';
+  const tapText = (v) => money(v, { decimals: v % 100 !== 0 }) + G.t(' за тап');
 
   function ladderMarkup(s) {
     const cur = L.jobOf(s);
@@ -375,23 +367,22 @@
       const isNext = t === cur.tier + 1;
       const lo = Math.min.apply(null, jobs.map(L.jobTap));
       const hi = Math.max.apply(null, jobs.map(L.jobTap));
-      const range = lo === hi ? tapText(lo) : 'от ' + money(lo, { decimals: lo % 100 !== 0 }) + ' до ' + tapText(hi);
+      const range = lo === hi ? tapText(lo) : G.t('от ') + money(lo, { decimals: lo % 100 !== 0 }) + G.t(' до ') + tapText(hi);
       let names = jobs.map((j) => (isCur && j.id === cur.id ? '<b>' + esc(j.name) + '</b>' : esc(j.name))).join(' · ');
       let tags = '';
-      if (isCur) tags = '<span class="badge">Сейчас</span>';
-      else if (done) tags = '<span class="badge soft">Пройдено</span>';
-      else if (isNext) tags = '<button class="btn ' + (upOk ? 'primary' : 'ghost') + ' small" type="button" data-act="vacancies">' + (upOk ? 'Вакансии: доступно ' + upOk + ' из ' + upAll : 'Смотреть вакансии') + '</button>';
+      if (isCur) tags = G.t('<span class="badge">Сейчас</span>');
+      else if (done) tags = G.t('<span class="badge soft">Пройдено</span>');
+      else if (isNext) tags = '<button class="btn ' + (upOk ? 'primary' : 'ghost') + ' small" type="button" data-act="vacancies">' + (upOk ? G.t('Вакансии: доступно ') + upOk + G.t(' из ') + upAll : G.t('Смотреть вакансии')) + '</button>';
       else tags = '<span class="lock">' + G.pic('lock', 16) + '</span>';
       rows.push(
-        '<li class="rung' + (isCur ? ' current' : '') + (done ? ' done' : '') + (!isCur && !done && !isNext ? ' locked' : '') + '">' +
-        '<div class="rung-main"><span class="eyebrow">Уровень ' + t + '</span><span class="num">' + range + '</span></div>' +
+        '<li class="rung' + (isCur ? ' current' : '') + (done ? ' done' : '') + (!isCur && !done && !isNext ? ' locked' : '') + G.t('"><div class="rung-main"><span class="eyebrow">Уровень ') + t + '</span><span class="num">' + range + '</span></div>' +
         '<div class="rung-names">' + names + '</div>' +
         '<div class="rung-tags">' + tags + '</div></li>'
       );
     }
-    const hint = upAll && !upOk ? 'Недостающее закрывается во вкладках «Обучение» и «Гардероб».' : '';
-    const side = sideOk ? '<button class="btn ghost small" type="button" data-act="vacancies">Сменить профиль: доступно ' + sideOk + '</button>' : '';
-    return '<h3>Карьерная лестница</h3><ul class="ladder-list">' + rows.join('') + '</ul>' + side + (hint ? '<p class="hint">' + hint + '</p>' : '');
+    const hint = upAll && !upOk ? G.t('Недостающее закрывается во вкладках «Обучение» и «Гардероб».') : '';
+    const side = sideOk ? G.t('<button class="btn ghost small" type="button" data-act="vacancies">Сменить профиль: доступно ') + sideOk + '</button>' : '';
+    return G.t('<h3>Карьерная лестница</h3><ul class="ladder-list">') + rows.join('') + '</ul>' + side + (hint ? '<p class="hint">' + hint + '</p>' : '');
   }
 
   // Окно выбора вакансий: повышение и смена профиля
@@ -403,24 +394,23 @@
       const j = v.job;
       const bonus = Math.round(j.bonus * 100);
       const diff = v.income - L.tapIncome(s);
-      const cmp = v.kind === 'side' ? ' <span class="' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? '+' : '−') + money(Math.abs(diff), { decimals: Math.abs(diff) % 100 !== 0 }) + ' к текущему</span>' : '';
+      const cmp = v.kind === 'side' ? ' <span class="' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? '+' : '−') + money(Math.abs(diff), { decimals: Math.abs(diff) % 100 !== 0 }) + G.t(' к текущему</span>') : '';
       return (
         '<div class="vac' + (v.ok ? '' : ' off') + '"><div class="vac-top"><b>' + esc(j.name) + '</b><span class="num">' + tapText(v.income) + '</span></div>' +
-        '<p class="muted">' + esc(j.blurb) + '</p>' +
-        '<p class="hint">Профильный навык: ' + esc(skillName(j.skill)) + ' (' + L.skillLevel(s, j.skill) + '), +' + bonus + '% за уровень' + (j.bonus >= 0.1 ? ', сдельная вакансия: платит тем больше, чем выше навык' : '') + cmp + '</p>' +
+        '<p class="muted">' + esc(j.blurb) + G.t('</p><p class="hint">Профильный навык: ') + esc(skillName(j.skill)) + ' (' + L.skillLevel(s, j.skill) + '), +' + bonus + G.t('% за уровень') + (j.bonus >= 0.1 ? G.t(', сдельная вакансия: платит тем больше, чем выше навык') : '') + cmp + '</p>' +
         '<div class="reqs">' + reqChips(v.reqs) + '</div>' +
-        '<button class="btn ' + (v.ok ? 'primary' : 'ghost is-off') + ' small" type="button" data-job="' + j.id + '"' + (v.ok ? '' : ' disabled') + '>' + (v.kind === 'up' ? 'Принять предложение' : 'Перейти') + '</button></div>'
+        '<button class="btn ' + (v.ok ? 'primary' : 'ghost is-off') + ' small" type="button" data-job="' + j.id + '"' + (v.ok ? '' : ' disabled') + '>' + (v.kind === 'up' ? G.t('Принять предложение') : G.t('Перейти')) + '</button></div>'
       );
     };
     const up = vs.filter((v) => v.kind === 'up');
     const side = vs.filter((v) => v.kind === 'side');
     const entry = openModal({
-      title: up.length ? 'Вакансии' : 'Ты на вершине',
+      title: up.length ? G.t('Вакансии') : G.t('Ты на вершине'),
       body:
-        '<p class="hint">Сейчас: ' + esc(cur.name) + ', ' + tapText(L.tapIncome(s)) + '. Доходы ниже посчитаны под твои навыки.</p>' +
-        (up.length ? '<h4>Повышение</h4>' + up.map(card).join('') : '<p class="lead-sm">Выше должностей нет. Дальше растёт только капитал.</p>') +
-        (side.length ? '<h4>Тот же уровень, другой профиль</h4>' + side.map(card).join('') : ''),
-      actions: [{ label: 'Закрыть', kind: 'ghost' }],
+        G.t('<p class="hint">Сейчас: ') + esc(cur.name) + ', ' + tapText(L.tapIncome(s)) + G.t('. Доходы ниже посчитаны под твои навыки.</p>') +
+        (up.length ? G.t('<h4>Повышение</h4>') + up.map(card).join('') : G.t('<p class="lead-sm">Выше должностей нет. Дальше растёт только капитал.</p>')) +
+        (side.length ? G.t('<h4>Тот же уровень, другой профиль</h4>') + side.map(card).join('') : ''),
+      actions: [{ label: G.t('Закрыть'), kind: 'ghost' }],
     });
     $$('[data-job]:not([disabled])', entry.el).forEach((b) => b.addEventListener('click', () => {
       const r = store.dispatch('promote', b.dataset.job);
@@ -430,49 +420,36 @@
       confetti(r.kind === 'up' ? 70 : 20);
       const gain = r.income - r.before;
       openModal({
-        title: r.kind === 'up' ? 'Повышение!' : 'Новая работа',
-        body: '<p class="lead">Теперь ты ' + esc(r.job.name.toLowerCase()) + '. Доход за тап: <b>' + tapText(r.income) + '</b> (' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain), { decimals: Math.abs(gain) % 100 !== 0 }) + ').</p><p class="muted">' + esc(r.job.blurb) + '</p>',
-        actions: [{ label: 'Отлично', kind: 'primary' }],
+        title: r.kind === 'up' ? G.t('Повышение!') : G.t('Новая работа'),
+        body: G.t('<p class="lead">Теперь ты ') + esc(r.job.name.toLowerCase()) + G.t('. Доход за тап: <b>') + tapText(r.income) + '</b> (' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain), { decimals: Math.abs(gain) % 100 !== 0 }) + ').</p><p class="muted">' + esc(r.job.blurb) + '</p>',
+        actions: [{ label: G.t('Отлично'), kind: 'primary' }],
       });
     }));
   }
 
   function forecastMarkup(s) {
     const f = L.forecast(s);
-    const inc = f.passive > 0 ? '<li><span>Доход от активов, примерно</span><b class="num pos">' + money(f.passive, { sign: true }) + '</b></li>' : '';
+    const inc = f.passive > 0 ? G.t('<li><span>Доход от активов, примерно</span><b class="num pos">') + money(f.passive, { sign: true }) + '</b></li>' : '';
     const rows = inc + f.bills.map((b) => '<li><span>' + esc(b.label) + '</span><b class="num neg">' + money(-b.amount) + '</b></li>').join('');
     const warn = f.shortfall > 0
       ? (f.rescue
-          ? '<div class="alert">Вечером не хватит ' + money(f.shortfall) + '. Придётся продать часть имущества, это дешевле банкротства.</div>'
-          : '<div class="alert">Вечером не хватит ' + money(f.shortfall) + '. Заработай ещё или урежь расходы, иначе это банкротство.</div>')
+          ? G.t('<div class="alert">Вечером не хватит ') + money(f.shortfall) + G.t('. Придётся продать часть имущества, это дешевле банкротства.</div>')
+          : G.t('<div class="alert">Вечером не хватит ') + money(f.shortfall) + G.t('. Заработай ещё или урежь расходы, иначе это банкротство.</div>'))
       : '';
     return (
-      '<h3>Вечером спишется</h3><ul class="ledger">' +
-      (rows || '<li class="muted"><span>Сегодня ничего. Можно выдохнуть.</span></li>') +
+      G.t('<h3>Вечером спишется</h3><ul class="ledger">') +
+      (rows || G.t('<li class="muted"><span>Сегодня ничего. Можно выдохнуть.</span></li>')) +
       '</ul>' +
-      (f.bills.length ? '<div class="ledger-total"><span>Расходы за вечер</span><b class="num">' + money(-f.total) + '</b></div>' : '') +
+      (f.bills.length ? G.t('<div class="ledger-total"><span>Расходы за вечер</span><b class="num">') + money(-f.total) + '</b></div>' : '') +
       warn +
-      '<p class="hint">Утром энергии будет: <b>' + f.energy.total + '</b></p>'
+      G.t('<p class="hint">Утром энергии будет: <b>') + f.energy.total + '</b></p>'
     );
   }
 
   function mountWork() {
     const s = store.get();
     $('#view').innerHTML =
-      '<div class="scene-wrap" id="scene"></div>' +
-      '<section class="card job">' +
-      '<div class="job-head"><div><div class="eyebrow">Должность</div><div class="job-title" id="job-name"></div></div>' +
-      '<div class="job-rate num" id="job-rate"></div></div>' +
-      '<p class="muted" id="job-blurb"></p></section>' +
-      '<section class="tap-zone" id="tap-zone">' +
-      '<button class="tap-btn" id="tap-btn" type="button" aria-label="Работать">' +
-      '<span class="tap-label" id="tap-label">Работать</span><span class="tap-sub num" id="tap-sub"></span></button>' +
-      '<div class="tap-note" id="tap-note"></div>' +
-      '<div class="tap-flavor" id="tap-flavor"></div>' +
-      '<button class="btn ghost" id="tap-batch" type="button" data-act="tap10">×' + C().batchTaps + ' тапов сразу</button>' +
-      '</section>' +
-      '<section class="card" id="forecast"></section>' +
-      '<section class="card" id="ladder"></section>';
+      G.t('<div class="scene-wrap" id="scene"></div><section class="card job"><div class="job-head"><div><div class="eyebrow">Должность</div><div class="job-title" id="job-name"></div></div><div class="job-rate num" id="job-rate"></div></div><p class="muted" id="job-blurb"></p></section><section class="tap-zone" id="tap-zone"><button class="tap-btn" id="tap-btn" type="button" aria-label="Работать"><span class="tap-label" id="tap-label">Работать</span><span class="tap-sub num" id="tap-sub"></span></button><div class="tap-note" id="tap-note"></div><div class="tap-flavor" id="tap-flavor"></div><button class="btn ghost" id="tap-batch" type="button" data-act="tap10">×') + C().batchTaps + G.t(' тапов сразу</button></section><section class="card" id="forecast"></section><section class="card" id="ladder"></section>');
     workBuilt = true;
     forecastKey = '';
     ladderKey = '';
@@ -490,14 +467,14 @@
     const sc = $('#scene');
     if (sc && sc.dataset.k !== sk) { sc.dataset.k = sk; sc.innerHTML = G.art.scene(job.tier, L.maxTier(), isDark()); }
     setText('#job-name', job.name);
-    setText('#job-rate', money(inc, { decimals: inc % 100 !== 0 }) + ' за тап');
+    setText('#job-rate', money(inc, { decimals: inc % 100 !== 0 }) + G.t(' за тап'));
     setText('#job-blurb', job.blurb);
     const btn = $('#tap-btn');
     btn.classList.toggle('is-empty', !can);
     btn.setAttribute('aria-disabled', String(!can));
-    setText('#tap-label', can ? 'Работать' : 'Нет сил');
-    setText('#tap-sub', can ? money(inc, { sign: true, decimals: inc % 100 !== 0 }) : 'Завершай день');
-    setText('#tap-note', s.over ? '' : 'Энергии осталось: ' + s.energy + ' из ' + s.energyMax + (s.sick ? ' · простуда' : ''));
+    setText('#tap-label', can ? G.t('Работать') : G.t('Нет сил'));
+    setText('#tap-sub', can ? money(inc, { sign: true, decimals: inc % 100 !== 0 }) : G.t('Завершай день'));
+    setText('#tap-note', s.over ? '' : G.t('Энергии осталось: ') + s.energy + G.t(' из ') + s.energyMax + (s.sick ? G.t(' · простуда') : ''));
     const batch = $('#tap-batch');
     batch.classList.toggle('is-off', !can);
     const fc = L.forecast(s);
@@ -554,7 +531,7 @@
       if (r.reason === 'no-energy') {
         G.audio.play('error');
         shake($('#tap-btn'));
-        toast('Сил больше нет. Пора завершать день.', 'warn');
+        toast(G.t('Сил больше нет. Пора завершать день.'), 'warn');
       }
       return;
     }
@@ -587,16 +564,14 @@
   // ---------- Дом и питание ----------
   function energyCard(s) {
     const p = L.forecast(s).energy;
-    const parts = ['жильё ' + p.base];
-    if (p.food) parts.push('еда +' + p.food);
-    if (p.endurance) parts.push('выносливость +' + p.endurance);
-    if (p.unfedLoss) parts.push('голод −' + p.unfedLoss);
-    parts.push('дорога −' + p.commute);
-    if (p.comfort) parts.push('комфорт машины +' + p.comfort);
+    const parts = [G.t('жильё ') + p.base];
+    if (p.food) parts.push(G.t('еда +') + p.food);
+    if (p.endurance) parts.push(G.t('выносливость +') + p.endurance);
+    if (p.unfedLoss) parts.push(G.t('голод −') + p.unfedLoss);
+    parts.push(G.t('дорога −') + p.commute);
+    if (p.comfort) parts.push(G.t('комфорт машины +') + p.comfort);
     return (
-      '<section class="card energy-card"><div class="eyebrow">Завтра утром</div>' +
-      '<div class="big num">' + p.total + ' <small>энергии</small></div>' +
-      '<div class="muted">' + parts.join(' · ') + '</div></section>'
+      G.t('<section class="card energy-card"><div class="eyebrow">Завтра утром</div><div class="big num">') + p.total + G.t(' <small>энергии</small></div><div class="muted">') + parts.join(' · ') + '</div></section>'
     );
   }
 
@@ -607,14 +582,12 @@
         '<article class="opt' + (cur ? ' selected' : '') + '">' +
         '<div class="opt-art">' + G.housingArt(h.id) + '</div>' +
         '<div class="opt-main"><h3>' + esc(h.name) + '</h3><p>' + esc(h.blurb) + '</p>' +
-        '<div class="tags"><span class="tag">' + money(L.rentOf(s, h)) + ' в день</span>' +
-        '<span class="tag energy">' + G.pic('bolt', 16) + h.energy + ' энергии</span></div></div>' +
-        '<div class="opt-side">' + (cur ? '<span class="badge">Живёшь здесь</span>' : '<button class="btn ghost small" type="button" data-act="move" data-id="' + h.id + '">Переехать</button>') + '</div>' +
+        '<div class="tags"><span class="tag">' + money(L.rentOf(s, h)) + G.t(' в день</span><span class="tag energy">') + G.pic('bolt', 16) + h.energy + G.t(' энергии</span></div></div><div class="opt-side">') + (cur ? G.t('<span class="badge">Живёшь здесь</span>') : '<button class="btn ghost small" type="button" data-act="move" data-id="' + h.id + G.t('">Переехать</button>')) + '</div>' +
         '</article>'
       );
     }).join('');
     const curE = L.energyParts({ ...s, sick: false }, L.foodOf(s).id !== 'none').total;
-    const sickTag = (m) => (m >= 2 ? 'Простуда: намного чаще' : m > 1 ? 'Простуда: чаще' : m >= 0.7 ? 'Простуда: как обычно' : m >= 0.4 ? 'Простуда: реже' : 'Простуда: намного реже');
+    const sickTag = (m) => (m >= 2 ? G.t('Простуда: намного чаще') : m > 1 ? G.t('Простуда: чаще') : m >= 0.7 ? G.t('Простуда: как обычно') : m >= 0.4 ? G.t('Простуда: реже') : G.t('Простуда: намного реже'));
     const foods = C().foods.map((f) => {
       const e = L.energyParts({ ...s, food: f.id, sick: false }, f.id !== 'none').total;
       const d = e - curE;
@@ -622,15 +595,15 @@
       return (
         '<button class="opt choice food' + (f.id === s.food ? ' selected' : '') + '" type="button" data-act="food" data-id="' + f.id + '" aria-pressed="' + (f.id === s.food) + '">' +
         '<div class="opt-main"><h3>' + esc(f.name) + '</h3><p>' + esc(f.blurb) + '</p>' +
-        '<div class="tags"><span class="tag energy">' + G.pic('bolt', 16) + 'Утром ' + e + (f.id !== s.food && d !== 0 ? ' (' + (d > 0 ? '+' : '−') + Math.abs(d) + ')' : '') + '</span>' +
+        '<div class="tags"><span class="tag energy">' + G.pic('bolt', 16) + G.t('Утром ') + e + (f.id !== s.food && d !== 0 ? ' (' + (d > 0 ? '+' : '−') + Math.abs(d) + ')' : '') + '</span>' +
         '<span class="' + cls + '">' + sickTag(f.sickMult) + '</span></div></div>' +
-        '<div class="opt-price num">' + (f.cost ? money(f.cost) + '<small> в день</small>' : 'бесплатно') + '</div></button>'
+        '<div class="opt-price num">' + (f.cost ? money(f.cost) + G.t('<small> в день</small>') : G.t('бесплатно')) + '</div></button>'
       );
     }).join('');
     return (
       energyCard(s) +
-      '<h2 class="section">Жильё</h2>' + housing +
-      '<h2 class="section">Питание</h2>' + foods
+      G.t('<h2 class="section">Жильё</h2>') + housing +
+      G.t('<h2 class="section">Питание</h2>') + foods
     );
   }
 
@@ -640,18 +613,18 @@
       const locked = L.transportLocked(s, t);
       const cost = L.transportCost(s, t);
       const car = t.id === 'car' && s.car ? L.carDef(s.car.id) : null;
-      const blurb = car ? car.blurb + (car.comfort ? ' Добавляет ' + car.comfort + ' энергии по утрам.' : '') : t.blurb;
+      const blurb = car ? car.blurb + (car.comfort ? G.t(' Добавляет ') + car.comfort + G.t(' энергии по утрам.') : '') : t.blurb;
       return (
         '<button class="opt choice' + (sel ? ' selected' : '') + (locked ? ' is-locked' : '') + '" type="button" data-act="transport" data-id="' + t.id + '" aria-pressed="' + sel + '"' + (locked ? ' aria-disabled="true"' : '') + '>' +
         '<div class="opt-art">' + G.transportArt(t.id) + '</div>' +
         '<div class="opt-main"><h3>' + esc(L.transportName(s, t)) + (locked ? ' ' + G.pic('lock', 16) : '') + '</h3><p>' + esc(blurb) + '</p>' +
-        '<div class="tags"><span class="tag">' + (cost ? money(cost) + ' в день' : 'бесплатно') + '</span>' +
-        '<span class="tag energy">' + G.pic('bolt', 16) + '−' + t.energy + ' на дорогу</span></div></div></button>'
+        '<div class="tags"><span class="tag">' + (cost ? money(cost) + G.t(' в день') : G.t('бесплатно')) + '</span>' +
+        '<span class="tag energy">' + G.pic('bolt', 16) + '−' + t.energy + G.t(' на дорогу</span></div></div></button>')
       );
     }).join('');
     return (
-      energyCard(s) + '<h2 class="section">Как добираешься на работу</h2>' + opts +
-      (G.ui.carsMarkup ? '<h2 class="section">Автосалон</h2>' + G.ui.carsMarkup(s) : '')
+      energyCard(s) + G.t('<h2 class="section">Как добираешься на работу</h2>') + opts +
+      (G.ui.carsMarkup ? G.t('<h2 class="section">Автосалон</h2>') + G.ui.carsMarkup(s) : '')
     );
   }
 
@@ -660,7 +633,7 @@
     const cl = C().clothes;
     const unlocks = (lvl) => {
       const names = C().jobs.filter((j) => j.req.clothes === lvl).map((j) => j.name);
-      return names.length > 3 ? names.slice(0, 3).concat(['ещё ' + (names.length - 3)]) : names;
+      return names.length > 3 ? names.slice(0, 3).concat([G.tf('ещё {n}', { n: names.length - 3 })]) : names;
     };
     const rows = cl.map((c) => {
       const cur = c.level === s.clothes;
@@ -668,24 +641,21 @@
       const next = c.level === s.clothes + 1;
       const un = unlocks(c.level);
       let side;
-      if (cur) side = '<span class="badge">Надето</span>';
-      else if (past) side = '<span class="muted">Было</span>';
-      else if (next) side = '<button class="btn ' + (s.cash >= c.cost ? 'primary' : 'ghost') + ' small" type="button" data-act="buy-clothes">Купить за ' + money(c.cost) + '</button>';
-      else side = '<span class="lock-line">' + G.pic('lock', 16) + 'Сначала предыдущий уровень</span>';
+      if (cur) side = G.t('<span class="badge">Надето</span>');
+      else if (past) side = G.t('<span class="muted">Было</span>');
+      else if (next) side = '<button class="btn ' + (s.cash >= c.cost ? 'primary' : 'ghost') + G.t(' small" type="button" data-act="buy-clothes">Купить за ') + money(c.cost) + '</button>';
+      else side = '<span class="lock-line">' + G.pic('lock', 16) + G.t('Сначала предыдущий уровень</span>');
       return (
         '<article class="opt' + (cur ? ' selected' : '') + (past ? ' is-past' : '') + '">' +
         '<div class="opt-art"><span class="mini-avatar">' + (G.pic2('ou' + c.level, 56, 'outfit-img') || G.avatar(s.player.avatar, c.level, 56)) + '</span></div>' +
         '<div class="opt-main"><h3>' + esc(c.name) + '</h3>' +
-        '<p>' + (un.length ? 'Открывает должность: ' + esc(un.join(', ')) : 'С этого все начинают.') + '</p>' +
-        '<div class="tags"><span class="tag">' + (c.cost ? money(c.cost) : 'бесплатно') + '</span></div></div>' +
+        '<p>' + (un.length ? G.t('Открывает должность: ') + esc(un.join(', ')) : G.t('С этого все начинают.')) + '</p>' +
+        '<div class="tags"><span class="tag">' + (c.cost ? money(c.cost) : G.t('бесплатно')) + '</span></div></div>' +
         '<div class="opt-side">' + side + '</div></article>'
       );
     }).join('');
     return (
-      '<section class="card outfit"><div class="outfit-art">' + (G.pic2('ou' + s.clothes, 96, 'outfit-img') || G.avatar(s.player.avatar, s.clothes, 96)) + '</div>' +
-      '<div><div class="eyebrow">Сейчас на тебе</div><div class="big">' + esc(cl[s.clothes].name) + '</div>' +
-      '<p class="muted">Одежда открывает должности и дорогие сделки. Улучшать её нужно по порядку.</p></div></section>' +
-      '<h2 class="section">Уровни одежды</h2>' + rows
+      '<section class="card outfit"><div class="outfit-art">' + (G.pic2('ou' + s.clothes, 96, 'outfit-img') || G.avatar(s.player.avatar, s.clothes, 96)) + G.t('</div><div><div class="eyebrow">Сейчас на тебе</div><div class="big">') + esc(cl[s.clothes].name) + G.t('</div><p class="muted">Одежда открывает должности и дорогие сделки. Улучшать её нужно по порядку.</p></div></section><h2 class="section">Уровни одежды</h2>') + rows
     );
   }
 
@@ -702,48 +672,44 @@
       const restC = need ? need.cost - Math.round((need.cost * prog) / need.energy) : 0;
       const tags = [];
       const pk = C().perks;
-      if (job.skill === sk.id) tags.push('<span class="tag">Профильный на твоей работе: +' + Math.round(job.bonus * 100) + '% за уровень</span>');
-      if (sk.id === 'education') tags.push('<span class="tag">Доход за тап на любой работе +' + Math.round(pk.educationIncome * 100 * (lvl - 1)) + '%</span>');
-      if (sk.id === 'communication') tags.push('<span class="tag">Доход за тап на любой работе +' + Math.round(pk.communicationIncome * 100 * (lvl - 1)) + '%</span>');
-      if (sk.id === 'finance') tags.push('<span class="tag">Ежедневные счета −' + Math.round(pk.financeBills * 100 * (lvl - 1)) + '%</span>');
-      if (sk.id === 'trading') tags.push('<span class="tag">Аренда недвижимости +' + Math.round(pk.tradingRent * 100 * (lvl - 1)) + '%</span>');
-      if (sk.id === 'endurance') tags.push('<span class="tag good">Простуда реже на ' + Math.round(pk.enduranceSick * 100 * (lvl - 1)) + '%</span>');
-      if (sk.id === 'finance') tags.push('<span class="tag">Комиссия на бирже ' + (L.stockFee(s) * 100).toFixed(1).replace(/\.0$/, '') + '%</span>');
-      if (sk.id === 'trading') tags.push('<span class="tag">Комиссия при продаже имущества ' + (L.sellFee(s) * 100).toFixed(1).replace(/\.0$/, '') + '%</span>');
-      if (sk.id === 'business') tags.push('<span class="tag">Прибыль бизнеса +' + Math.round(C().market.business.profitPerLevel * 100 * (L.skillLevel(s, 'business') - 1)) + '%</span>');
-      if (sk.id === 'endurance') tags.push('<span class="tag energy">' + G.pic('bolt', 16) + '+' + C().enduranceEnergyPerLevel + ' энергии за уровень</span>');
+      if (job.skill === sk.id) tags.push(G.t('<span class="tag">Профильный на твоей работе: +') + Math.round(job.bonus * 100) + G.t('% за уровень</span>'));
+      if (sk.id === 'education') tags.push(G.t('<span class="tag">Доход за тап на любой работе +') + Math.round(pk.educationIncome * 100 * (lvl - 1)) + '%</span>');
+      if (sk.id === 'communication') tags.push(G.t('<span class="tag">Доход за тап на любой работе +') + Math.round(pk.communicationIncome * 100 * (lvl - 1)) + '%</span>');
+      if (sk.id === 'finance') tags.push(G.t('<span class="tag">Ежедневные счета −') + Math.round(pk.financeBills * 100 * (lvl - 1)) + '%</span>');
+      if (sk.id === 'trading') tags.push(G.t('<span class="tag">Аренда недвижимости +') + Math.round(pk.tradingRent * 100 * (lvl - 1)) + '%</span>');
+      if (sk.id === 'endurance') tags.push(G.t('<span class="tag good">Простуда реже на ') + Math.round(pk.enduranceSick * 100 * (lvl - 1)) + '%</span>');
+      if (sk.id === 'finance') tags.push(G.t('<span class="tag">Комиссия на бирже ') + (L.stockFee(s) * 100).toFixed(1).replace(/\.0$/, '') + '%</span>');
+      if (sk.id === 'trading') tags.push(G.t('<span class="tag">Комиссия при продаже имущества ') + (L.sellFee(s) * 100).toFixed(1).replace(/\.0$/, '') + '%</span>');
+      if (sk.id === 'business') tags.push(G.t('<span class="tag">Прибыль бизнеса +') + Math.round(C().market.business.profitPerLevel * 100 * (L.skillLevel(s, 'business') - 1)) + '%</span>');
+      if (sk.id === 'endurance') tags.push('<span class="tag energy">' + G.pic('bolt', 16) + '+' + C().enduranceEnergyPerLevel + G.t(' энергии за уровень</span>'));
       // что откроется дальше: ближайшие по уровню вакансии и рынки
       const nextJobs = C().jobs.filter((j) => (j.req[sk.id] || 0) > lvl).sort((a, b) => a.req[sk.id] - b.req[sk.id] || a.tier - b.tier);
-      const jobNames = nextJobs.slice(0, 2).map((j) => j.name + ' (' + j.req[sk.id] + ')').concat(nextJobs.length > 2 ? ['ещё вакансий: ' + (nextJobs.length - 2)] : []);
+      const jobNames = nextJobs.slice(0, 2).map((j) => j.name + ' (' + j.req[sk.id] + ')').concat(nextJobs.length > 2 ? [G.tf('ещё вакансий: {n}', { n: nextJobs.length - 2 })] : []);
       const unlocks = jobNames.concat(L.marketUnlocks(sk.id).filter((x) => x.level > lvl).slice(0, 2).map((x) => x.name + ' (' + x.level + ')'));
       const nowName = lvl <= 1 ? sk.start : sk.courses[lvl - 2];
       const nextName = need ? sk.courses[lvl - 1] : null;
       let action;
-      if (sk.soon) action = '<span class="lock-line">' + G.pic('lock', 16) + 'Откроется позже</span>';
-      else if (!need) action = '<span class="badge">Высшая ступень</span>';
+      if (sk.soon) action = '<span class="lock-line">' + G.pic('lock', 16) + G.t('Откроется позже</span>');
+      else if (!need) action = G.t('<span class="badge">Высшая ступень</span>');
       else {
         action =
-          '<div class="study-row"><button class="btn ghost small' + (s.energy <= 0 ? ' is-off' : '') + '" type="button" data-act="study" data-skill="' + sk.id + '" data-n="10">Занятие: 10 энергии</button>' +
-          '<button class="btn primary small' + (s.energy <= 0 ? ' is-off' : '') + '" type="button" data-act="study" data-skill="' + sk.id + '" data-n="max">Учиться на все силы</button></div>';
+          '<div class="study-row"><button class="btn ghost small' + (s.energy <= 0 ? ' is-off' : '') + '" type="button" data-act="study" data-skill="' + sk.id + G.t('" data-n="10">Занятие: 10 энергии</button><button class="btn primary small') + (s.energy <= 0 ? ' is-off' : '') + '" type="button" data-act="study" data-skill="' + sk.id + G.t('" data-n="max">Учиться на все силы</button></div>');
       }
       return (
         '<article class="skill' + (sk.soon ? ' is-locked' : '') + '">' +
-        '<div class="skill-head"><h3>' + esc(sk.name) + '</h3><span class="level num">Ур. ' + lvl + ' из ' + max + '</span></div>' +
-        '<p class="muted">' + esc(sk.blurb) + '</p>' +
-        '<div class="course-now"><span class="eyebrow">Пройдено</span><b>' + esc(nowName) + '</b></div>' +
-        (unlocks.length ? '<p class="hint">Нужен для: ' + esc(unlocks.join(', ')) + '</p>' : '') +
+        '<div class="skill-head"><h3>' + esc(sk.name) + G.t('</h3><span class="level num">Ур. ') + lvl + G.t(' из ') + max + '</span></div>' +
+        '<p class="muted">' + esc(sk.blurb) + G.t('</p><div class="course-now"><span class="eyebrow">Пройдено</span><b>') + esc(nowName) + '</b></div>' +
+        (unlocks.length ? G.t('<p class="hint">Нужен для: ') + esc(unlocks.join(', ')) + '</p>' : '') +
         (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') +
         (need && !sk.soon
-          ? '<div class="course-next"><span class="eyebrow">Идёт курс</span><b>' + esc(nextName) + '</b></div>' +
-            '<div class="progress"><div class="bar small"><div class="fill money" style="width:' + pct + '%"></div></div><span class="num">' + pct + '%</span></div>' +
-            '<p class="hint">До конца курса: ' + restE + ' энергии и ' + money(restC) + ' за обучение. Оплата идёт по мере занятий, прогресс не пропадает между днями.</p>'
+          ? G.t('<div class="course-next"><span class="eyebrow">Идёт курс</span><b>') + esc(nextName) + '</b></div>' +
+            '<div class="progress"><div class="bar small"><div class="fill money" style="width:' + pct + '%"></div></div><span class="num">' + pct + G.t('%</span></div><p class="hint">До конца курса: ') + restE + G.t(' энергии и ') + money(restC) + G.t(' за обучение. Оплата идёт по мере занятий, прогресс не пропадает между днями.</p>')
           : '') +
         '<div class="skill-action">' + action + '</div></article>'
       );
     }).join('');
     return (
-      '<section class="card energy-card"><div class="eyebrow">Сил на занятия сегодня</div><div class="big num">' + s.energy + ' <small>из ' + s.energyMax + '</small></div>' +
-      '<div class="muted">Занятия тратят ту же энергию, что и работа: чем больше учишься, тем меньше зарабатываешь сегодня и тем быстрее растёшь потом.</div></section>' +
+      G.t('<section class="card energy-card"><div class="eyebrow">Сил на занятия сегодня</div><div class="big num">') + s.energy + G.t(' <small>из ') + s.energyMax + G.t('</small></div><div class="muted">Занятия тратят ту же энергию, что и работа: чем больше учишься, тем меньше зарабатываешь сегодня и тем быстрее растёшь потом.</div></section>') +
       cards
     );
   }
@@ -769,7 +735,7 @@
 
   // ---------- Статистика ----------
   function chartMarkup(hist) {
-    if (hist.length < 2) return '<div class="empty">Пока мало данных. Заверши первый день, и здесь появится график капитала.</div>';
+    if (hist.length < 2) return G.t('<div class="empty">Пока мало данных. Заверши первый день, и здесь появится график капитала.</div>');
     const W = 320, H = 150, pad = 10;
     let min = Infinity, max = -Infinity;
     hist.forEach((h) => { if (h.net < min) min = h.net; if (h.net > max) max = h.net; });
@@ -781,11 +747,9 @@
     const last = pts[pts.length - 1];
     const area = 'M' + pts[0][0].toFixed(1) + ',' + (H - pad) + ' L' + line.replace(/ /g, ' L') + ' L' + last[0].toFixed(1) + ',' + (H - pad) + ' Z';
     return (
-      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="График чистого капитала по дням">' +
-      '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" class="axis"/>' +
+      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + G.t('" role="img" aria-label="График чистого капитала по дням"><line x1="') + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" class="axis"/>' +
       '<path d="' + area + '" class="area"/><polyline points="' + line + '" class="line"/>' +
-      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" class="dot"/></svg>' +
-      '<div class="chart-legend"><span>День ' + hist[0].day + ': ' + U.compact(hist[0].net) + '</span><span>День ' + hist[hist.length - 1].day + ': ' + U.compact(hist[hist.length - 1].net) + '</span></div>'
+      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + G.t('" r="4" class="dot"/></svg><div class="chart-legend"><span>День ') + hist[0].day + ': ' + U.compact(hist[0].net) + G.t('</span><span>День ') + hist[hist.length - 1].day + ': ' + U.compact(hist[hist.length - 1].net) + '</span></div>'
     );
   }
 
@@ -794,9 +758,7 @@
     const row = (label, v) => '<li><span>' + label + '</span><b class="num">' + U.compact(v) + '</b></li>';
     const pf = L.passiveForecast(s);
     return (
-      '<ul class="ledger">' + row('Наличные', s.cash) + row('Акции', a.stocks) + row('Автомобиль', a.car) + row('Недвижимость', a.estate) + row('Бизнес', a.business) + (a.deposits ? row('Вклады', a.deposits) : '') + (a.debt ? row('Долги по кредитам', -a.debt) : '') + '</ul>' +
-      '<div class="ledger-total"><span>Всего</span><b class="num">' + U.compact(L.netWorth(s)) + '</b></div>' +
-      '<p class="hint">Пассивный доход, примерно: <b class="num">' + U.compact(pf.total) + '</b> в день. Это дивиденды, аренда, прибыль бизнеса и проценты по вкладам.</p>'
+      '<ul class="ledger">' + row(G.t('Наличные'), s.cash) + row(G.t('Акции'), a.stocks) + row(G.t('Автомобиль'), a.car) + row(G.t('Недвижимость'), a.estate) + row(G.t('Бизнес'), a.business) + (a.deposits ? row(G.t('Вклады'), a.deposits) : '') + (a.debt ? row(G.t('Долги по кредитам'), -a.debt) : '') + G.t('</ul><div class="ledger-total"><span>Всего</span><b class="num">') + U.compact(L.netWorth(s)) + G.t('</b></div><p class="hint">Пассивный доход, примерно: <b class="num">') + U.compact(pf.total) + G.t('</b> в день. Это дивиденды, аренда, прибыль бизнеса и проценты по вкладам.</p>')
     );
   }
 
@@ -804,18 +766,17 @@
     const net = L.netWorth(s);
     const tile = (lbl, val, cls) => '<div class="tile"><div class="lbl">' + lbl + '</div><div class="val num ' + (cls || '') + '">' + val + '</div></div>';
     return (
-      '<section class="card chart-card"><h3>Капитал по дням</h3>' + chartMarkup(s.history) + '</section>' +
+      G.t('<section class="card chart-card"><h3>Капитал по дням</h3>') + chartMarkup(s.history) + '</section>' +
       '<section class="tiles">' +
-      tile('Чистый капитал', U.compact(net)) +
-      tile('Статус', esc(L.statusOf(net).name)) +
-      tile('Место среди богачей', L.rankOf(s) + ' из ' + (C().rivals.length + 1)) +
-      tile('Кредитный рейтинг', String(L.creditScore(s))) +
-      tile('Заработано', money(s.stats.earned), 'pos') +
-      tile('Потрачено', money(-s.stats.spent), 'neg') +
-      tile('Тапов', String(s.stats.taps)) +
-      tile('Идёт день', String(s.day)) +
-      '</section>' +
-      '<section class="card"><h3>Из чего состоит капитал</h3>' + netBreakdown(s) + '</section>' +
+      tile(G.t('Чистый капитал'), U.compact(net)) +
+      tile(G.t('Статус'), esc(L.statusOf(net).name)) +
+      tile(G.t('Место среди богачей'), L.rankOf(s) + G.t(' из ') + (C().rivals.length + 1)) +
+      tile(G.t('Кредитный рейтинг'), String(L.creditScore(s))) +
+      tile(G.t('Заработано'), money(s.stats.earned), 'pos') +
+      tile(G.t('Потрачено'), money(-s.stats.spent), 'neg') +
+      tile(G.t('Тапов'), String(s.stats.taps)) +
+      tile(G.t('Идёт день'), String(s.day)) +
+      G.t('</section><section class="card"><h3>Из чего состоит капитал</h3>') + netBreakdown(s) + '</section>' +
       (G.ui.leaderboardMarkup ? G.ui.leaderboardMarkup(s) : '')
     );
   }
@@ -825,8 +786,7 @@
     const tabInfo = TABS.find((x) => x.id === id);
     return (
       '<section class="card soon"><div class="soon-ico">' + G.icon(tabInfo.icon, 36) + '</div>' +
-      '<h2>' + esc(t.title) + '</h2><p>' + esc(t.text) + '</p>' +
-      '<span class="badge">Скоро</span></section>'
+      '<h2>' + esc(t.title) + '</h2><p>' + esc(t.text) + G.t('</p><span class="badge">Скоро</span></section>')
     );
   }
 
@@ -838,29 +798,29 @@
     const go = () => runEndDay();
     if (f.shortfall > 0 && f.rescue) {
       confirmModal({
-        title: 'Денег на вечер не хватит',
-        body: '<p>Спишется ' + money(f.total) + ', а у тебя ' + money(s.cash) + '. Игра продаст часть имущества, чтобы закрыть счета.</p><p>Продажа идёт с комиссией, так что лучше заработать самому.</p>',
-        ok: 'Завершить день',
-        cancel: 'Ещё поработаю',
+        title: G.t('Денег на вечер не хватит'),
+        body: G.t('<p>Спишется ') + money(f.total) + G.t(', а у тебя ') + money(s.cash) + G.t('. Игра продаст часть имущества, чтобы закрыть счета.</p><p>Продажа идёт с комиссией, так что лучше заработать самому.</p>'),
+        ok: G.t('Завершить день'),
+        cancel: G.t('Ещё поработаю'),
       }, go);
       return;
     }
     if (f.shortfall > 0) {
       confirmModal({
-        title: 'Денег на вечер не хватает',
-        body: '<p>Спишется ' + money(f.total) + ', а у тебя ' + money(s.cash) + '. Нехватка ' + money(f.shortfall) + '.</p><p>Продавать нечего, так что это <b>банкротство</b> и конец игры.</p>',
-        ok: 'Всё равно завершить',
-        cancel: 'Ещё поработаю',
+        title: G.t('Денег на вечер не хватает'),
+        body: G.t('<p>Спишется ') + money(f.total) + G.t(', а у тебя ') + money(s.cash) + G.t('. Нехватка ') + money(f.shortfall) + G.t('.</p><p>Продавать нечего, так что это <b>банкротство</b> и конец игры.</p>'),
+        ok: G.t('Всё равно завершить'),
+        cancel: G.t('Ещё поработаю'),
         danger: true,
       }, go);
       return;
     }
     if (s.energy > 0) {
       confirmModal({
-        title: 'Завершить день?',
-        body: '<p>Осталось ' + s.energy + ' энергии. Утром она восстановится, так что можно ещё подзаработать.</p>',
-        ok: 'Завершить',
-        cancel: 'Ещё поработаю',
+        title: G.t('Завершить день?'),
+        body: G.t('<p>Осталось ') + s.energy + G.t(' энергии. Утром она восстановится, так что можно ещё подзаработать.</p>'),
+        ok: G.t('Завершить'),
+        cancel: G.t('Ещё поработаю'),
       }, go);
       return;
     }
@@ -884,7 +844,7 @@
     if (reduce) return done();
     const el = doc.createElement('div');
     el.className = 'daybreak';
-    el.innerHTML = '<div class="db-sky"></div><div class="db-text"><span class="db-a">Вечер</span><span class="db-b">Утро</span><b>День ' + rep.day + ' → ' + (rep.day + 1) + '</b></div>';
+    el.innerHTML = G.t('<div class="db-sky"></div><div class="db-text"><span class="db-a">Вечер</span><span class="db-b">Утро</span><b>День ') + rep.day + ' → ' + (rep.day + 1) + '</b></div>';
     doc.body.appendChild(el);
     setTimeout(() => { el.remove(); done(); }, 1500);
   }
@@ -896,25 +856,24 @@
     const row = (label, text, value) => '<li><span>' + esc(label) + '</span><b class="num ' + (value < 0 ? 'neg' : 'pos') + '">' + text + '</b></li>';
     const bill = rep.bills.map((b) => row(b.label, money(-b.amount), -1)).join('');
     const pas = (rep.passive || []).map((x) => row(x.label, sc(x.amount), x.amount)).join('');
-    const sit = rep.situations ? row('Ситуации и квесты', sc(rep.situations), rep.situations) : '';
-    const gl = rep.goals ? row('Награды за цели', sc(rep.goals), rep.goals) : '';
-    const spent = rep.spent ? row('Учёба и одежда', money(-rep.spent), -1) : '';
-    const sold = (rep.sold || []).map((x) => row('Продано: ' + x.label, sc(x.amount), 1)).join('');
-    const inv = rep.invest ? row('Покупки, вклады, займы', sc(rep.invest), rep.invest) : '';
+    const sit = rep.situations ? row(G.t('Ситуации и квесты'), sc(rep.situations), rep.situations) : '';
+    const gl = rep.goals ? row(G.t('Награды за цели'), sc(rep.goals), rep.goals) : '';
+    const spent = rep.spent ? row(G.t('Учёба и одежда'), money(-rep.spent), -1) : '';
+    const sold = (rep.sold || []).map((x) => row(G.t('Продано: ') + x.label, sc(x.amount), 1)).join('');
+    const inv = rep.invest ? row(G.t('Покупки, вклады, займы'), sc(rep.invest), rep.invest) : '';
     const news = (rep.news || []).map((t) => '<p class="news">' + esc(t) + '</p>').join('');
     const tcls = rep.dayTotal < 0 ? 'neg' : 'pos';
     const body =
       '<p class="lead">' + esc(U.pick(C().texts.dayEnd)) + '</p>' +
-      '<ul class="ledger">' + row('Заработано за день', money(rep.earned, { sign: true }), rep.earned) + pas + sit + gl + spent + bill + '</ul>' +
-      '<div class="ledger-total day-total"><span>Итог дня</span><b class="num ' + tcls + '">' + money(rep.dayTotal, { sign: true }) + '</b></div>' +
+      '<ul class="ledger">' + row(G.t('Заработано за день'), money(rep.earned, { sign: true }), rep.earned) + pas + sit + gl + spent + bill + G.t('</ul><div class="ledger-total day-total"><span>Итог дня</span><b class="num ') + tcls + '">' + money(rep.dayTotal, { sign: true }) + '</b></div>' +
       (sold || inv ? '<ul class="ledger">' + sold + inv + '</ul>' : '') +
-      '<div class="ledger-total"><span>Наличные сейчас</span><b class="num">' + money(rep.cashAfter) + '</b></div>' +
+      G.t('<div class="ledger-total"><span>Наличные сейчас</span><b class="num">') + money(rep.cashAfter) + '</b></div>' +
       news +
       (rep.event
-        ? '<div class="event-card ' + (rep.event.cash < 0 ? 'bad' : rep.event.cash > 0 ? 'good' : '') + '"><div class="eyebrow">' + (rep.event.quest ? 'Побочный квест: развязка' : 'Событие дня') + '</div><h3>' + esc(rep.event.title) + '</h3><p>' + esc(rep.event.text) + '</p></div>'
+        ? '<div class="event-card ' + (rep.event.cash < 0 ? 'bad' : rep.event.cash > 0 ? 'good' : '') + '"><div class="eyebrow">' + (rep.event.quest ? G.t('Побочный квест: развязка') : G.t('Событие дня')) + '</div><h3>' + esc(rep.event.title) + '</h3><p>' + esc(rep.event.text) + '</p></div>'
         : '') +
-      '<p class="hint">Утро дня ' + s.day + ': энергии ' + rep.energyNext + (rep.sick ? ' (простуда)' : '') + '.</p>';
-    openModal({ title: 'День ' + rep.day + ' позади', body, dismissible: false, actions: [{ label: 'Новый день', kind: 'primary', onClick: () => { if (rep.won) setTimeout(() => showWin(rep.won), 60); else if (store.get().choice) setTimeout(openChoice, 60); } }] });
+      G.t('<p class="hint">Утро дня ') + s.day + G.t(': энергии ') + rep.energyNext + (rep.sick ? G.t(' (простуда)') : '') + '.</p>';
+    openModal({ title: G.t('День ') + rep.day + G.t(' позади'), body, dismissible: false, actions: [{ label: G.t('Новый день'), kind: 'primary', onClick: () => { if (rep.won) setTimeout(() => showWin(rep.won), 60); else if (store.get().choice) setTimeout(openChoice, 60); } }] });
   }
 
   // ---------- Победа ----------
@@ -924,18 +883,13 @@
     confetti(160);
     const top = L.leaderboard(s).filter((r) => !r.you)[0];
     openModal({
-      title: 'Ты самый богатый человек ' + L.countryOf(s).of + '!',
+      title: G.tf('Ты самый богатый человек {c}!', { c: L.countryOf(s).of }),
       dismissible: false,
       body:
-        '<p class="lead">Капитал ' + U.compact(won.net) + ' на день ' + won.day + '. Все девять соперников остались позади: ближайший, ' + esc(top.name) + ', имеет ' + U.compact(top.worth) + '.</p>' +
-        '<ul class="ledger"><li><span>Заработано руками</span><b class="num pos">' + money(s.stats.earned, { round: true }) + '</b></li>' +
-        '<li><span>Тапов</span><b class="num">' + s.stats.taps + '</b></li>' +
-        '<li><span>Должность</span><b>' + esc(L.jobOf(s).name) + '</b></li>' +
-        '<li><span>Кредитный рейтинг</span><b class="num">' + L.creditScore(s) + '</b></li></ul>' +
-        '<p class="hint">Можно играть дальше: рейтинг богачей продолжит меняться, и первое место придётся удерживать.</p>',
+        G.t('<p class="lead">Капитал ') + U.compact(won.net) + G.t(' на день ') + won.day + G.t('. Все девять соперников остались позади: ближайший, ') + esc(top.name) + G.t(', имеет ') + U.compact(top.worth) + G.t('.</p><ul class="ledger"><li><span>Заработано руками</span><b class="num pos">') + money(s.stats.earned, { round: true }) + G.t('</b></li><li><span>Тапов</span><b class="num">') + s.stats.taps + G.t('</b></li><li><span>Должность</span><b>') + esc(L.jobOf(s).name) + G.t('</b></li><li><span>Кредитный рейтинг</span><b class="num">') + L.creditScore(s) + G.t('</b></li></ul><p class="hint">Можно играть дальше: рейтинг богачей продолжит меняться, и первое место придётся удерживать.</p>'),
       actions: [
-        { label: 'Играть дальше', kind: 'primary', onClick: () => { if (store.get().choice) setTimeout(openChoice, 60); } },
-        { label: 'Начать заново', kind: 'ghost', onClick: () => { askNewGame(); } },
+        { label: G.t('Играть дальше'), kind: 'primary', onClick: () => { if (store.get().choice) setTimeout(openChoice, 60); } },
+        { label: G.t('Начать заново'), kind: 'ghost', onClick: () => { askNewGame(); } },
       ],
     });
   }
@@ -955,19 +909,19 @@
       return (
         '<button type="button" class="choice-opt" data-i="' + i + '"' + (off ? ' disabled' : '') + '>' +
         '<span class="co-top"><b>' + esc(o.label) + '</b>' + (cost ? '<span class="chip neg">' + money(-cost, { round: true }) + '</span>' : '') + '</span>' +
-        '<span class="co-hint">' + esc(o.hint) + (off ? ' Не хватает денег.' : '') + '</span></button>'
+        '<span class="co-hint">' + esc(o.hint) + (off ? G.t(' Не хватает денег.') : '') + '</span></button>'
       );
     }).join('');
     const entry = openModal({
       title: def.title,
       dismissible: false,
-      body: '<div class="eyebrow">' + (def.quest ? 'Побочный квест' : 'Ситуация') + '</div><p class="lead-sm">' + esc(def.text) + '</p><div class="choice-list">' + opts + '</div>',
+      body: '<div class="eyebrow">' + (def.quest ? G.t('Побочный квест') : G.t('Ситуация')) + '</div><p class="lead-sm">' + esc(def.text) + '</p><div class="choice-list">' + opts + '</div>',
       actions: [],
     });
     choiceOpen = true;
     $$('.choice-opt', entry.el).forEach((b) => b.addEventListener('click', () => {
       const r = store.dispatch('resolveChoice', Number(b.dataset.i));
-      if (!r || !r.ok) { G.audio.play('error'); toast('Не хватает денег на этот вариант.', 'warn'); return; }
+      if (!r || !r.ok) { G.audio.play('error'); toast(G.t('Не хватает денег на этот вариант.'), 'warn'); return; }
       choiceOpen = false;
       entry.close();
       showChoiceResult(r.result);
@@ -976,20 +930,20 @@
 
   function showChoiceResult(r) {
     const chips = [];
-    if (r.paid) chips.push('<span class="chip neg">Заплачено ' + money(-r.paid, { round: true }) + '</span>');
+    if (r.paid) chips.push(G.t('<span class="chip neg">Заплачено ') + money(-r.paid, { round: true }) + '</span>');
     const gain = r.cash + (r.paid || 0);
     if (gain) chips.push(chipCash(gain));
-    if (r.energy) chips.push('<span class="chip ' + (r.energy < 0 ? 'neg' : 'pos') + '">' + (r.energy > 0 ? '+' : '') + r.energy + ' энергии</span>');
-    (r.xp || []).forEach((x) => chips.push('<span class="chip pos">' + esc(x.name) + (x.leveled ? ': новый уровень ' + x.level : ' +' + x.pts) + '</span>'));
+    if (r.energy) chips.push('<span class="chip ' + (r.energy < 0 ? 'neg' : 'pos') + '">' + (r.energy > 0 ? '+' : '') + r.energy + G.t(' энергии</span>'));
+    (r.xp || []).forEach((x) => chips.push('<span class="chip pos">' + esc(x.name) + (x.leveled ? G.t(': новый уровень ') + x.level : ' +' + x.pts) + '</span>'));
     if (gain > 0 || (r.xp || []).some((x) => x.leveled)) { G.audio.play('buy'); } else if (gain < 0 || r.energy < 0) { G.audio.play('bad'); }
     openModal({
       title: r.title,
       dismissible: false,
       body:
-        '<p class="hint">Ты выбрал: ' + esc(r.option) + '</p><p class="lead-sm">' + esc(r.text) + '</p>' +
+        G.t('<p class="hint">Ты выбрал: ') + esc(r.option) + '</p><p class="lead-sm">' + esc(r.text) + '</p>' +
         (chips.length ? '<div class="chips">' + chips.join('') + '</div>' : '') +
-        (r.follow ? '<p class="hint">История не закончилась: примерно через ' + r.follow.days + ' ' + U.plural(r.follow.days, ['день', 'дня', 'дней']) + ' ты узнаешь, чем всё кончится.</p>' : ''),
-      actions: [{ label: 'Дальше', kind: 'primary' }],
+        (r.follow ? G.t('<p class="hint">История не закончилась: примерно через ') + r.follow.days + ' ' + U.plural(r.follow.days, ['день', 'дня', 'дней']) + G.t(' ты узнаешь, чем всё кончится.</p>') : ''),
+      actions: [{ label: G.t('Дальше'), kind: 'primary' }],
     });
   }
 
@@ -998,16 +952,12 @@
     const rep = s.lastReport || {};
     const days = s.day;
     openModal({
-      title: 'Банкротство',
+      title: G.t('Банкротство'),
       dismissible: false,
       body:
-        '<p class="lead">' + esc(s.player.name) + ', ' + U.gen(s, 'ты продержался', 'ты продержалась') + ' ' + days + ' ' + U.plural(days, DAYS) +
-        '. Вечером не хватило ' + money(rep.shortfall || 0) + ' на обязательные расходы.</p>' +
-        '<ul class="ledger"><li><span>Заработано за всё время</span><b class="num pos">' + money(s.stats.earned) + '</b></li>' +
-        '<li><span>Потрачено</span><b class="num neg">' + money(-s.stats.spent) + '</b></li>' +
-        '<li><span>Тапов сделано</span><b class="num">' + s.stats.taps + '</b></li></ul>' +
-        '<p class="hint">Все великие состояния начинались с первой ошибки. Попробуй ещё раз.</p>',
-      actions: [{ label: 'Начать заново', kind: 'primary', onClick: () => { store.reset(); draft = newDraft(); showCreate(); } }],
+        '<p class="lead">' + esc(s.player.name) + ', ' + U.gen(s, G.t('ты продержался'), G.t('ты продержалась')) + ' ' + days + ' ' + U.plural(days, DAYS) +
+        G.t('. Вечером не хватило ') + money(rep.shortfall || 0) + G.t(' на обязательные расходы.</p><ul class="ledger"><li><span>Заработано за всё время</span><b class="num pos">') + money(s.stats.earned) + G.t('</b></li><li><span>Потрачено</span><b class="num neg">') + money(-s.stats.spent) + G.t('</b></li><li><span>Тапов сделано</span><b class="num">') + s.stats.taps + G.t('</b></li></ul><p class="hint">Все великие состояния начинались с первой ошибки. Попробуй ещё раз.</p>'),
+      actions: [{ label: G.t('Начать заново'), kind: 'primary', onClick: () => { store.reset(); draft = newDraft(); showCreate(); } }],
     });
   }
 
@@ -1016,58 +966,56 @@
     const h = C().housing.find((x) => x.id === id);
     const old = L.housingOf(s);
     const diff = L.rentOf(s, h) - L.rentOf(s, old);
-    const diffText = diff === 0 ? 'Цена та же.' : (diff > 0 ? 'Дороже' : 'Дешевле') + ' на ' + money(Math.abs(diff)) + ' в день.';
+    const diffText = diff === 0 ? G.t('Цена та же.') : G.tf(diff > 0 ? 'Дороже на {m} в день.' : 'Дешевле на {m} в день.', { m: money(Math.abs(diff)) });
     const eDiff = h.energy - old.energy;
     confirmModal({
-      title: 'Переехать в «' + h.name + '»?',
+      title: G.t('Переехать в «') + h.name + '»?',
       body:
-        '<p>Аренда ' + money(L.rentOf(s, h)) + ' в день. ' + diffText + '</p>' +
-        '<p>Утром энергии станет ' + h.energy + ' (' + (eDiff >= 0 ? '+' : '\u2212') + Math.abs(eDiff) + '). Аренду списывают каждый вечер, а с завтрашнего утра ты уже живёшь по-новому.</p>',
-      ok: 'Переехать',
-      cancel: 'Остаться',
+        G.t('<p>Аренда ') + money(L.rentOf(s, h)) + G.t(' в день. ') + diffText + G.t('</p><p>Утром энергии станет ') + h.energy + ' (' + (eDiff >= 0 ? '+' : '\u2212') + Math.abs(eDiff) + G.t('). Аренду списывают каждый вечер, а с завтрашнего утра ты уже живёшь по-новому.</p>'),
+      ok: G.t('Переехать'),
+      cancel: G.t('Остаться'),
     }, () => {
       const r = store.dispatch('moveHousing', id);
-      if (r.ok) { G.audio.play('buy'); toast('Новый адрес: ' + h.name); } else { G.audio.play('error'); }
+      if (r.ok) { G.audio.play('buy'); toast(G.t('Новый адрес: ') + h.name); } else { G.audio.play('error'); }
     });
   }
 
   function openMenu() {
     const body =
-      '<p class="muted">Сохранение лежит в браузере этого устройства. Код сохранения поможет перенести игру или подстраховаться.</p>' +
-      '<textarea id="code-box" class="code-box" rows="4" readonly hidden></textarea>';
+      G.t('<p class="muted">Сохранение лежит в браузере этого устройства. Код сохранения поможет перенести игру или подстраховаться.</p><textarea id="code-box" class="code-box" rows="4" readonly hidden></textarea>');
     openModal({
-      title: 'Меню',
+      title: G.t('Меню'),
       body,
       actions: [
         {
-          label: 'Скопировать код сохранения',
+          label: G.t('Скопировать код сохранения'),
           kind: 'ghost',
           onClick: (btn) => {
             const code = store.exportCode();
             const box = $('#code-box');
-            const fallback = () => { box.hidden = false; box.value = code; box.focus(); box.select(); btn.textContent = 'Выдели код и скопируй вручную'; };
+            const fallback = () => { box.hidden = false; box.value = code; box.focus(); box.select(); btn.textContent = G.t('Выдели код и скопируй вручную'); };
             try {
-              root.navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Скопировано'; }, fallback);
+              root.navigator.clipboard.writeText(code).then(() => { btn.textContent = G.t('Скопировано'); }, fallback);
             } catch (e) { fallback(); }
             return false;
           },
         },
-        { label: 'Профиль: персонаж, страна, валюта', kind: 'ghost', onClick: () => { openProfile(); } },
-        { label: 'Загрузить код сохранения', kind: 'ghost', onClick: () => { openImport(); } },
-        { label: 'Новая игра', kind: 'danger', onClick: () => { askNewGame(); } },
-        { label: 'Закрыть', kind: 'primary' },
+        { label: G.t('Профиль: персонаж, страна, валюта'), kind: 'ghost', onClick: () => { openProfile(); } },
+        { label: G.t('Загрузить код сохранения'), kind: 'ghost', onClick: () => { openImport(); } },
+        { label: G.t('Новая игра'), kind: 'danger', onClick: () => { askNewGame(); } },
+        { label: G.t('Закрыть'), kind: 'primary' },
       ],
     });
   }
 
   function openImport() {
     openModal({
-      title: 'Загрузить сохранение',
-      body: '<p class="muted">Вставь код, который копировал в меню. Текущая игра будет заменена.</p><textarea id="import-box" class="code-box" rows="4" placeholder="Код сохранения"></textarea><p class="alert" id="import-err" hidden>Не получилось прочитать код. Проверь, что скопирован весь текст.</p>',
+      title: G.t('Загрузить сохранение'),
+      body: G.t('<p class="muted">Вставь код, который копировал в меню. Текущая игра будет заменена.</p><textarea id="import-box" class="code-box" rows="4" placeholder="Код сохранения"></textarea><p class="alert" id="import-err" hidden>Не получилось прочитать код. Проверь, что скопирован весь текст.</p>'),
       actions: [
-        { label: 'Отмена', kind: 'ghost' },
+        { label: G.t('Отмена'), kind: 'ghost' },
         {
-          label: 'Загрузить',
+          label: G.t('Загрузить'),
           kind: 'primary',
           onClick: () => {
             if (store.importCode($('#import-box').value)) { G.audio.play('buy'); return true; }
@@ -1081,10 +1029,10 @@
 
   function askNewGame() {
     confirmModal({
-      title: 'Начать новую игру?',
-      body: '<p>Текущий прогресс будет удалён.</p>',
-      ok: 'Да, с нуля',
-      cancel: 'Отмена',
+      title: G.t('Начать новую игру?'),
+      body: G.t('<p>Текущий прогресс будет удалён.</p>'),
+      ok: G.t('Да, с нуля'),
+      cancel: G.t('Отмена'),
       danger: true,
     }, () => { store.reset(); draft = newDraft(); showCreate(); });
   }
@@ -1115,14 +1063,14 @@
       const r = store.dispatch('study', id, n);
       if (!r.ok) {
         G.audio.play('error');
-        const why = { 'no-energy': 'Энергии нет. Заниматься можно, пока есть силы.', 'no-cash': 'Не хватает денег на учёбу.', max: 'Уровень уже максимальный.', locked: 'Этот навык откроется позже.' };
-        toast(why[r.reason] || 'Не получилось.', 'warn');
+        const why = { 'no-energy': G.t('Энергии нет. Заниматься можно, пока есть силы.'), 'no-cash': G.t('Не хватает денег на учёбу.'), max: G.t('Уровень уже максимальный.'), locked: G.t('Этот навык откроется позже.') };
+        toast(why[r.reason] || G.t('Не получилось.'), 'warn');
         return;
       }
       if (r.leveledUp) {
         G.audio.play('levelup');
         confetti(28);
-        toast('Курс завершён: ' + courseName(r.skill, r.level - 1));
+        toast(G.t('Курс завершён: ') + courseName(r.skill, r.level - 1));
       } else G.audio.play('tap');
     },
     'buy-clothes': () => {
@@ -1130,10 +1078,10 @@
       if (r.ok) {
         G.audio.play('buy');
         confetti(24);
-        toast('Новый образ: ' + r.clothes.name);
+        toast(G.t('Новый образ: ') + r.clothes.name);
       } else {
         G.audio.play('error');
-        toast(r.reason === 'no-cash' ? 'Не хватает ' + money(r.price - store.get().cash) + ' на этот костюм.' : 'Выше уже некуда.', 'warn');
+        toast(r.reason === 'no-cash' ? G.t('Не хватает ') + money(r.price - store.get().cash) + G.t(' на этот костюм.') : G.t('Выше уже некуда.'), 'warn');
       }
     },
     promote: openVacancies,
@@ -1144,7 +1092,7 @@
     transport: (el) => {
       const r = store.dispatch('setTransport', el.dataset.id);
       if (r.ok) G.audio.play('buy');
-      else { G.audio.play('error'); toast('Сначала купи машину в автосалоне ниже.', 'warn'); }
+      else { G.audio.play('error'); toast(G.t('Сначала купи машину в автосалоне ниже.'), 'warn'); }
     },
   };
 

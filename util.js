@@ -35,20 +35,13 @@
     const abs = Math.abs(whole);
     const trim = (x) => String(parseFloat(x.toFixed(2)));
     const sign = whole < 0 ? '−' : '';
-    if (abs >= 1e12) return sign + cur(trim(abs / 1e12) + ' трлн');
-    if (abs >= 1e9) return sign + cur(trim(abs / 1e9) + ' млрд');
-    if (abs >= 1e6) return sign + cur(trim(abs / 1e6) + ' млн');
+    if (abs >= 1e12) return sign + cur(trim(abs / 1e12) + G.units()[2]);
+    if (abs >= 1e9) return sign + cur(trim(abs / 1e9) + G.units()[1]);
+    if (abs >= 1e6) return sign + cur(trim(abs / 1e6) + G.units()[0]);
     return U.money(cents, { round: abs >= 1000 });
   };
 
-  U.plural = function (n, forms) {
-    const a = Math.abs(n) % 100;
-    const b = a % 10;
-    if (a > 10 && a < 20) return forms[2];
-    if (b > 1 && b < 5) return forms[1];
-    if (b === 1) return forms[0];
-    return forms[2];
-  };
+  U.plural = (n, forms) => G.plural(n, forms); // формы по языку: см. i18n.js
 
   U.esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

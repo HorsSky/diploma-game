@@ -153,8 +153,7 @@
       : '<path d="M53 67q7 4 14 0" fill="none" stroke="#8A4B3C" stroke-width="2" stroke-linecap="round"/>';
     const mustache = face.mustache ? '<path d="M50 64q10-5 20 0q-4 3-10 1q-6 2-10-1z" fill="' + shade(hair, 0.85) + '"/>' : '';
     return (
-      '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="Аватар">' +
-      '<defs><clipPath id="' + id + '"><circle cx="60" cy="60" r="60"/></clipPath></defs>' +
+      '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + G.t('" role="img" aria-label="Аватар"><defs><clipPath id="') + id + '"><circle cx="60" cy="60" r="60"/></clipPath></defs>' +
       '<circle cx="60" cy="60" r="60" fill="var(--money-soft)"/>' +
       '<g clip-path="url(#' + id + ')">' + hairBack(face.style, hair) +
       '<path d="M16 122C18 96 38 84 60 84s42 12 44 38z" fill="' + c1 + '"/>' + detail +
@@ -174,7 +173,7 @@
       if (r) key = 'rv_' + r.id;
     }
     const u = key && G.pics2 && G.pics2[key];
-    if (u) return '<img class="pic2 av-img" src="' + u + '" width="' + size + '" height="' + size + '" alt="Аватар" draggable="false">';
+    if (u) return '<img class="pic2 av-img" src="' + u + '" width="' + size + '" height="' + size + G.t('" alt="Аватар" draggable="false">');
     return G.avatarSvg(who, level, size);
   };
 })(typeof window !== 'undefined' ? window : globalThis);

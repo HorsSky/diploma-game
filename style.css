@@ -643,3 +643,8 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .lvl-list li.now span, .lvl-list li.now b { color: var(--money-deep); }
 .lvl-list li.past { opacity: 0.6; }
 .lvl-list li { padding-left: 6px; padding-right: 6px; }
+
+/* Рейтинг игроков */
+.lb-card .subtabs { margin: 6px 0 4px; }
+.lb-card .btn.small { margin-top: 4px; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--money-deep); text-decoration: underline; cursor: pointer; }

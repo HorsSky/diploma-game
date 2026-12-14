@@ -32,7 +32,7 @@
   L.marketUnlocks = function (skillId) {
     const out = [];
     const m = M();
-    if (skillId === 'finance') out.push({ name: 'Биржа', level: m.stocks.minFinance });
+    if (skillId === 'finance') out.push({ name: G.t('Биржа'), level: m.stocks.minFinance });
     m.cars.forEach((x) => x.req[skillId] && out.push({ name: x.name, level: x.req[skillId] }));
     m.estate.list.forEach((x) => x.req[skillId] && out.push({ name: x.name, level: x.req[skillId] }));
     m.business.list.forEach((x) => x.req[skillId] && out.push({ name: x.name, level: x.req[skillId] }));
@@ -65,7 +65,7 @@
     if (rnd() < cfg.shockChance) {
       const mag = cfg.shockMin + rnd() * (cfg.shockMax - cfg.shockMin);
       shock = rnd() < cfg.crashShare ? -mag : mag * 0.6;
-      news.push(shock < 0 ? 'Обвал на бирже: рынок упал примерно на ' + Math.round(mag * 100) + '%.' : 'Ралли на бирже: рынок вырос примерно на ' + Math.round(mag * 60) + '%.');
+      news.push(shock < 0 ? G.t('Обвал на бирже: рынок упал примерно на ') + Math.round(mag * 100) + '%.' : G.t('Ралли на бирже: рынок вырос примерно на ') + Math.round(mag * 60) + '%.');
     }
     const stocks = {};
     let top = null;
@@ -81,7 +81,7 @@
       const ch = p / cur.p - 1;
       if (!top || Math.abs(ch) > Math.abs(top.ch)) top = { d, ch };
     });
-    if (top && Math.abs(top.ch) >= 0.1) news.push(top.d.name + (top.ch > 0 ? ' подорожала' : ' подешевела') + ' на ' + Math.round(Math.abs(top.ch) * 100) + '% за день.');
+    if (top && Math.abs(top.ch) >= 0.1) news.push(G.tf(top.ch > 0 ? '{name} подорожала на {p}% за день.' : '{name} подешевела на {p}% за день.', { name: top.d.name, p: Math.round(Math.abs(top.ch) * 100) }));
     const e = M().estate;
     const trend = mk.re.trend * (1 + e.trend);
     const idx = clamp(mk.re.idx * Math.exp(e.revert * Math.log(trend / mk.re.idx) + e.sigma * gauss(rnd) + shock * e.shockBeta), 0.4, 3);
@@ -313,8 +313,8 @@
     const b = M().business;
     const lines = [];
     const news = [];
-    if (f.dividends) lines.push({ id: 'dividends', label: 'Дивиденды', amount: f.dividends });
-    if (f.rent) lines.push({ id: 'rent', label: 'Аренда недвижимости', amount: f.rent });
+    if (f.dividends) lines.push({ id: 'dividends', label: G.t('Дивиденды'), amount: f.dividends });
+    if (f.rent) lines.push({ id: 'rent', label: G.t('Аренда недвижимости'), amount: f.rent });
     let biz = 0;
     for (const d of b.list) {
       const n = L.bizCount(s, d.id);
@@ -323,14 +323,14 @@
       let amount;
       if (rnd && rnd() < b.crisisChance) {
         amount = -Math.round(base * b.crisisMult);
-        news.push(d.name + ': неудачный день, проверка и ремонт ушли в минус.');
+        news.push(d.name + G.t(': неудачный день, проверка и ремонт ушли в минус.'));
       } else {
         const m = rnd ? clamp(1 + b.noise * gauss(rnd), 0.3, 2) : 1;
         amount = Math.round(base * m);
       }
       biz += amount;
     }
-    if (biz || f.business) lines.push({ id: 'business', label: 'Прибыль бизнеса', amount: biz });
+    if (biz || f.business) lines.push({ id: 'business', label: G.t('Прибыль бизнеса'), amount: biz });
     const total = lines.reduce((a, l) => a + l.amount, 0);
     return { lines, total, news };
   };
@@ -352,7 +352,7 @@
       const per = L.stockPrice(cur, id) * (1 - L.stockFee(cur));
       const qty = Math.min(pos.qty, Math.max(1, Math.ceil((target - cur.cash) / per)));
       const r = L.sellStock(cur, id, qty);
-      if (r.ok) { cur = r.state; record('Акции ' + L.stockDef(id).ticker + ' × ' + r.qty, r.proceeds); }
+      if (r.ok) { cur = r.state; record(G.t('Акции ') + L.stockDef(id).ticker + ' × ' + r.qty, r.proceeds); }
     }
     if (!enough() && cur.car) {
       const name = L.carDef(cur.car.id).name;

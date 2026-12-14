@@ -164,7 +164,7 @@
   L.passive = function (s, rnd) {
     const r = passive0(s, rnd);
     const d = L.depositInterest(s);
-    if (d) r.lines.push({ id: 'deposits', label: 'Проценты по вкладам', amount: d });
+    if (d) r.lines.push({ id: 'deposits', label: G.t('Проценты по вкладам'), amount: d });
     return { ...r, total: r.total + d };
   };
 
@@ -193,7 +193,7 @@
       for (const d of (cur.deposits || []).filter((x) => x.until != null).sort((a, b) => a.until - b.until)) {
         if (cur.cash >= target) break;
         const r = L.withdrawDeposit(cur, d.uid);
-        if (r.ok) { cur = r.state; all.push({ label: L.depositDef(d.kind).name + ' (досрочно)', amount: r.amount - r.fee }); }
+        if (r.ok) { cur = r.state; all.push({ label: L.depositDef(d.kind).name + G.t(' (досрочно)'), amount: r.amount - r.fee }); }
       }
       enough = cur.cash >= target;
     }

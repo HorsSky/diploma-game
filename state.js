@@ -74,15 +74,15 @@
     const h = L.housingOf(s);
     const f = L.foodOf(s);
     const t = L.transportOf(s);
-    if (!h.owned && h.rent > 0) bills.push({ id: 'rent', label: 'Жильё · ' + h.name, amount: L.rentOf(s, h) });
-    if (f.cost > 0) bills.push({ id: 'food', label: 'Еда · ' + f.name, amount: f.cost });
+    if (!h.owned && h.rent > 0) bills.push({ id: 'rent', label: G.t('Жильё · ') + h.name, amount: L.rentOf(s, h) });
+    if (f.cost > 0) bills.push({ id: 'food', label: G.t('Еда · ') + f.name, amount: f.cost });
     const tc = L.transportCost(s, t);
-    if (tc > 0) bills.push({ id: 'transport', label: 'Транспорт · ' + L.transportName(s, t), amount: tc });
+    if (tc > 0) bills.push({ id: 'transport', label: G.t('Транспорт · ') + L.transportName(s, t), amount: tc });
     // Финансовая грамотность: умеешь экономить, счета меньше на 1% за уровень
     const k = 1 - C().perks.financeBills * (L.skillLevel(s, 'finance') - 1);
     const out = bills.map((b) => ({ ...b, amount: Math.round(b.amount * k) }));
     // платежи по кредитам: скидка за финансовую грамотность на них не распространяется
-    for (const l of s.loans || []) out.push({ id: 'loan-' + l.uid, label: 'Кредит · осталось ' + l.daysLeft + ' ' + (l.daysLeft % 10 === 1 && l.daysLeft % 100 !== 11 ? 'день' : l.daysLeft % 10 >= 2 && l.daysLeft % 10 <= 4 && (l.daysLeft % 100 < 10 || l.daysLeft % 100 >= 20) ? 'дня' : 'дней'), amount: L.loanPayment(l).total });
+    for (const l of s.loans || []) out.push({ id: 'loan-' + l.uid, label: G.t('Кредит · осталось ') + l.daysLeft + ' ' + (l.daysLeft % 10 === 1 && l.daysLeft % 100 !== 11 ? G.t('день') : l.daysLeft % 10 >= 2 && l.daysLeft % 10 <= 4 && (l.daysLeft % 100 < 10 || l.daysLeft % 100 >= 20) ? G.t('дня') : G.t('дней')), amount: L.loanPayment(l).total });
     return out;
   };
 
@@ -124,7 +124,7 @@
     const country = find(c.countries, opts.country) || find(c.countries, c.startCountry);
     const cur = find(c.currencies, opts.currency) || find(c.currencies, country.cur);
     return {
-      name: String(opts.name || '').trim().slice(0, 18) || 'Игрок',
+      name: String(opts.name || '').trim().slice(0, 18) || G.t('Игрок'),
       gender: c.characters[avatar].gender,
       avatar,
       country: country.id,
@@ -355,7 +355,7 @@
     // срочные вклады, у которых вышел срок, возвращаются на карту ещё до оплаты счетов
     const mat = L.matureDeposits(cur);
     cur = mat.state;
-    mat.closed.forEach((d) => rep.news.push('Вклад закрыт: ' + L.depositDef(d.kind).name + ', на карту вернулось ' + G.util.money(d.balance) + '.'));
+    mat.closed.forEach((d) => rep.news.push(G.t('Вклад закрыт: ') + L.depositDef(d.kind).name + G.t(', на карту вернулось ') + G.util.money(d.balance) + '.'));
 
     // 2. Если денег на счета не хватает, продаём имущество
     if (cur.cash < total) {
@@ -386,7 +386,7 @@
     // кредиты: остаток и срок двигаются, штраф рейтинга рассасывается
     const adv = L.advanceLoans(next);
     next = { ...adv.state, credit: { ...adv.state.credit, penalty: Math.max(0, (adv.state.credit.penalty || 0) - C().bank.rating.penaltyDecay) }, stats: { ...adv.state.stats, interestPaid: (adv.state.stats.interestPaid || 0) + adv.interest } };
-    adv.closed.forEach((l) => rep.news.push('Кредит погашен полностью. Кредитный рейтинг вырос.'));
+    adv.closed.forEach((l) => rep.news.push(G.t('Кредит погашен полностью. Кредитный рейтинг вырос.')));
     rep.loanInterest = adv.interest;
 
     // 3. Новые цены на завтра и износ машины

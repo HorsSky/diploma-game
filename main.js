@@ -78,6 +78,7 @@
         state = r.state;
         syncCurrency();
         scheduleSave();
+        if (name === 'endDay' && G.lb) G.lb.report(state); // рейтинг игроков: только лучший результат
         G.ui.refresh();
       }
       return r;
@@ -87,7 +88,7 @@
       syncCurrency();
       saveNow();
       G.ui.showGame();
-      G.ui.toast('Первый рабочий день. Жми «Работать».');
+      G.ui.toast(G.t('Первый рабочий день. Жми «Работать».'));
     },
     reset() {
       state = null;

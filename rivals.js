@@ -31,7 +31,7 @@
       const d = C().rivals.find((r) => r.id === x.id);
       return { id: x.id, name: d ? d.name : x.id, title: d ? d.title : '', worth: x.worth, you: false };
     });
-    rows.push({ id: 'you', name: s.player ? s.player.name : 'Ты', title: 'Это ты', worth: L.netWorth(s), you: true });
+    rows.push({ id: 'you', name: s.player ? s.player.name : G.t('Ты'), title: G.t('Это ты'), worth: L.netWorth(s), you: true });
     rows.sort((a, b) => b.worth - a.worth);
     rows.forEach((r, i) => { r.rank = i + 1; });
     return rows;
