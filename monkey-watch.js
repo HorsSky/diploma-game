@@ -23,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true });
     if (!(await p.evaluate(() => !!Game.store.get()))) { await p.evaluate(() => document.querySelector('#create-form').requestSubmit()); await wait(900); }
     const s = await p.evaluate(() => { const g = Game.store.get(); return { day: g.day, cash: g.cash, rate: !!(g.rating && g.rating.on) || !!(g.player && g.player.rating) }; });
     console.log('игра создана:', JSON.stringify(s));
-    p.close(); return;
+    p.close(); process.exit(0);
   }
   if (mode === 'watch') {
     const stop = OUT + '/monkey.stop';
@@ -38,7 +38,7 @@ fs.mkdirSync(OUT, { recursive: true });
     }
     fs.writeFileSync(OUT + '/monkey-js.json', JSON.stringify(log, null, 1));
     console.log('наблюдатель завершён:', JSON.stringify({ ошибок: log.errors.length, потерь_связи: log.lost, переподключений: log.reconnects }));
-    return;
+    process.exit(0);
   }
   if (mode === 'health') {
     const p = await attach();
@@ -50,7 +50,7 @@ fs.mkdirSync(OUT, { recursive: true });
     });
     fs.writeFileSync(OUT + '/monkey-health.json', JSON.stringify(r, null, 1));
     console.log('состояние после monkey:', JSON.stringify(r));
-    p.close(); return;
+    p.close(); process.exit(0);
   }
   console.error('режим: prep | watch | health'); process.exit(1);
 })().catch((e) => { console.error('СБОЙ', e.message); fs.writeFileSync(OUT + '/monkey-' + (mode || 'x') + '-error.txt', String(e.stack || e)); process.exit(1); });
