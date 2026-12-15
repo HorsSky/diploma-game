@@ -5,9 +5,21 @@ const results = []; let errs = [];
 const ok = (name, cond, info) => { results.push([cond ? 'PASS' : 'FAIL', name, cond ? '' : (info || '')]); };
 const URL = process.env.E2E_URL || 'https://localhost/index.html?lang=ru';
 (async () => {
-  const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
+  const http = require('http');
+  const getJson = (u) => new Promise((res) => { http.get(u, (r) => { let d = ''; r.on('data', (c) => d += c); r.on('end', () => res(d)); }).on('error', (e) => res('ошибка: ' + e.message)); });
+  console.log('devtools /json:', (await getJson('http://127.0.0.1:9222/json')).replace(/\s+/g, ' ').slice(0, 1500));
+  console.log('devtools /json/version:', (await getJson('http://127.0.0.1:9222/json/version')).replace(/\s+/g, ' ').slice(0, 500));
+  const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null, targetFilter: () => true });
   let p = null;
-  for (let i = 0; i < 30 && !p; i++) { const ps = await b.pages(); p = ps.find((x) => /localhost/.test(x.url())) || null; if (!p) await wait(1000); }
+  for (let i = 0; i < 30 && !p; i++) {
+    const ps = await b.pages(); p = ps.find((x) => /localhost/.test(x.url())) || null;
+    if (!p) {
+      const ts = b.targets();
+      if (i % 5 === 0) console.log('цели:', JSON.stringify(ts.map((t) => [t.type(), t.url()])), 'страниц:', ps.length);
+      for (const t of ts) { if (/localhost/.test(t.url())) { try { p = await t.page(); } catch (e) { console.log('t.page() ошибка:', e.message); } if (p) break; } }
+    }
+    if (!p) await wait(1000);
+  }
   if (!p) throw new Error('страница приложения не найдена в WebView');
   console.log('страница:', p.url(), 'окно:', await p.evaluate(() => innerWidth + 'x' + innerHeight + ' dpr ' + devicePixelRatio + ' native ' + !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())));
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
