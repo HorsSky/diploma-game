@@ -13,6 +13,9 @@ on:
 concurrency:
   group: ios-build
   cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   build:
     timeout-minutes: 60
@@ -65,3 +68,8 @@ jobs:
             "${AUTH[@]}" archive
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" "${AUTH[@]}"
+      - name: Остановить почасовой автозапуск после успешной сборки
+        if: success() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable ios.yml --repo "$GITHUB_REPOSITORY"
