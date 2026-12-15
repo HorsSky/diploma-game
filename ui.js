@@ -178,6 +178,13 @@
     });
     $('#create-form', el).addEventListener('submit', (e) => {
       e.preventDefault();
+      const bad = draft.name && draft.name.trim() && G.nameProblem ? G.nameProblem(draft.name) : '';
+      if (bad) {
+        G.audio.play('error');
+        toast(bad === 'contact' ? G.t('В нике нельзя использовать ссылки, @ и номера телефонов.') : bad === 'empty' ? G.t('В нике должна быть хотя бы одна буква.') : G.t('Этот ник не подойдёт: в нём есть недопустимые слова. Выбери другой.'), 'warn');
+        input.focus();
+        return;
+      }
       G.audio.play('buy');
       store.start({ name: draft.name, avatar: draft.avatar, country: draft.country, currency: draft.currency });
     });

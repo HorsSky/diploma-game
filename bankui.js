@@ -287,6 +287,7 @@
     );
   };
   // ---------- Рейтинг игроков (Google Таблица) и богачи страны ----------
+  const FLAG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3v18M6 4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const VIEWS = [['net', G.t('Капитал')], ['fast', G.t('До миллиона')], ['rich', G.t('Богачи')]];
   function playersList(d, kind) {
     const rows = kind === 'fast' ? d.fast : d.top;
@@ -294,7 +295,8 @@
     return '<ul class="lb-list">' + rows.map((r, i) =>
       '<li class="lb' + (r.you ? ' you' : '') + '"><span class="lb-rank num">' + (i + 1) + '</span>' +
       '<span class="lb-name"><b>' + esc(r.name) + '</b><small>' + (kind === 'fast' ? G.t('за ') + r.m1 + ' ' + U.plural(r.m1, ['день', 'дня', 'дней']) : G.t('день ') + r.day) + '</small></span>' +
-      '<b class="num">' + (kind === 'fast' ? r.m1 + G.t(' дн.') : U.compact(r.net)) + '</b></li>').join('') + '</ul>';
+      '<b class="num">' + (kind === 'fast' ? r.m1 + G.t(' дн.') : U.compact(r.net)) + '</b>' +
+      (!r.you && r.ref ? '<button type="button" class="flagbtn" data-act="lb-report" data-ref="' + esc(r.ref) + '" data-name="' + esc(r.name) + '" aria-label="' + esc(G.t('Пожаловаться на ник')) + '">' + FLAG + '</button>' : '') + '</li>').join('') + '</ul>';
   }
   G.ui.leaderboardMarkup = function (s) {
     const rich = richMarkup(s);
@@ -319,7 +321,7 @@
       body = G.t('<p class="hint">Загружаю рейтинг…</p>');
     }
     const part = G.lb.isOn()
-      ? G.t('<p class="hint">В рейтинг уходят ник, капитал и день. <button type="button" class="linkbtn" data-act="lb-toggle">Не участвовать и удалить меня</button></p>')
+      ? '<p class="hint">' + G.t('В рейтинг уходят ник, капитал, день и время в игре.') + ' <button type="button" class="linkbtn" data-act="lb-toggle">' + G.t('Не участвовать и удалить меня') + '</button></p>'
       : G.t('<p class="hint">Ты не участвуешь в рейтинге. <button type="button" class="linkbtn" data-act="lb-toggle">Участвовать</button></p>');
     return G.t('<section class="card lb-card"><h3>Лучшие игроки</h3>') + tabs + body +
       G.t('<button type="button" class="btn ghost small" data-act="lb-refresh">Обновить</button>') + part + '</section>';
@@ -327,6 +329,21 @@
   Object.assign(G.ui.handlers, {
     'lb-view': (el) => { G.lb.view = el.dataset.v; G.ui.refresh(); },
     'lb-refresh': () => { G.lb.load(true); G.ui.refresh(); },
+    'lb-report': (el) => {
+      const ref = el.dataset.ref, nm = el.dataset.name;
+      kit.confirmModal({
+        title: G.t('Пожаловаться на ник?'),
+        body: '<p><b>' + esc(nm) + '</b></p><p>' + G.t('Ник будет проверен. Если на него пожалуются несколько игроков, он пропадёт из таблицы.') + '</p>',
+        ok: G.t('Пожаловаться'),
+      }, () => {
+        G.lb.reportPlayer(ref).then((code) => {
+          if (code === 'ok') toast(G.t('Спасибо, жалоба отправлена.'));
+          else if (code === 'limit') toast(G.t('На сегодня жалоб больше нельзя: не более пяти в сутки.'), 'warn');
+          else if (code === 'member') toast(G.t('Жаловаться можно после первого завершённого дня.'), 'warn');
+          else toast(G.t('Не удалось отправить жалобу. Попробуй позже.'), 'warn');
+        });
+      });
+    },
     'lb-toggle': () => { G.lb.setOn(!G.lb.isOn(), store().get()); G.ui.refresh(); },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

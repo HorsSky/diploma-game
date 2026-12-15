@@ -26,7 +26,7 @@
   }
 
   // me: id игрока, согласие на участие, лучшее из отправленного (чтобы не слать лишнего)
-  let me = { id: '', on: true, net: 0, m1: 0, name: '' };
+  let me = { id: '', on: true, net: 0, m1: 0, name: '', sec: 0, sent: 0, ses: 0 };
   try {
     const p = JSON.parse(lsGet(KEY) || 'null');
     if (p && typeof p === 'object') me = Object.assign(me, p);
@@ -39,15 +39,38 @@
   let at = 0;
   let lastSend = 0;
 
-  function call(params) {
+  function call(params, keepalive) {
     const cfg = C().leaderboard;
     const q = Object.keys(params).map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
     const ctl = root.AbortController ? new root.AbortController() : null;
     const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 15000);
-    return root.fetch(cfg.url + '?' + q, ctl ? { signal: ctl.signal } : {})
+    const opt = ctl ? { signal: ctl.signal } : {};
+    if (keepalive) opt.keepalive = true;
+    return root.fetch(cfg.url + '?' + q, opt)
       .then((r) => r.json())
       .then((r) => { clearTimeout(timer); return r; }, (e) => { clearTimeout(timer); throw e; });
   }
+
+  // Время в игре: считаются только секунды, пока вкладка открыта и игрок что-то нажимает (не дольше минуты тишины).
+  // Показывать игроку это не нужно: цифры уходят в таблицу вместе с результатом.
+  let lastAct = Date.now(), lastTick = Date.now();
+  const touch = () => { lastAct = Date.now(); };
+  const tick = () => {
+    const now = Date.now();
+    const dt = Math.min(now - lastTick, 10000);
+    lastTick = now;
+    const visible = !root.document || root.document.visibilityState !== 'hidden';
+    if (me.on && visible && now - lastAct < 60000 && dt > 0) me.sec += dt / 1000;
+  };
+  if (root.document && root.addEventListener) {
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => root.addEventListener(ev, touch, { passive: true }));
+    setInterval(() => { tick(); persist(); }, 5000);
+    root.document.addEventListener('visibilitychange', () => {
+      tick(); persist();
+      if (root.document.visibilityState === 'hidden' && me.on && me.sec - me.sent >= 30 && G.store && G.store.get) G.lb.report(G.store.get(), true, true);
+    });
+  }
+  if (me.on) { me.ses = (me.ses || 0) + 1; persist(); }
 
   function refreshUi() {
     if (G.ui && G.ui.currentTab && G.ui.currentTab() === 'stats') G.ui.refresh();
@@ -67,21 +90,26 @@
     data: () => data,
 
     // Результат игрока: вызывается в конце дня. Лишнего не шлёт: только если стало лучше.
-    report(s, force) {
+    report(s, force, keepalive) {
       if (!G.lb.enabled() || !me.on || !s || !s.player || !s.player.name) return;
       const net = L.netWorth(s);
       if (!(net > 0)) return;
       const h = (s.history || []).find((x) => x.net >= 100000000);
       const m1 = h ? h.day : 0;
       const name = s.player.name;
+      if (G.nameProblem && G.nameProblem(name)) return; // недопустимый ник в рейтинг не отправляется
       const better = net > me.net || (m1 > 0 && (!me.m1 || m1 < me.m1)) || name !== me.name;
-      if (!force && !better) return;
+      tick();
+      const timeDue = me.sec - me.sent >= 120;
+      if (!force && !better && !timeDue) return;
       const now = Date.now();
       if (!force && now - lastSend < 15000) return;
       lastSend = now;
-      call({ action: 'submit', id: me.id, name, net, day: s.day, m1 })
+      const secNow = Math.round(me.sec);
+      call({ action: 'submit', id: me.id, name, net, day: s.day, m1, sec: secNow, ses: me.ses || 1 }, keepalive)
         .then((r) => {
           if (!r || !r.ok) return;
+          me.sent = Math.max(me.sent, secNow);
           me.net = Math.max(me.net, net);
           if (m1 && (!me.m1 || m1 < me.m1)) me.m1 = m1;
           me.name = name;
@@ -103,6 +131,14 @@
         .then(() => { at = Date.now(); refreshUi(); });
     },
 
+    // Жалоба на ник из таблицы. Возвращает промис с кодом: ok | limit | member | error
+    reportPlayer(ref) {
+      if (!G.lb.enabled()) return Promise.resolve('error');
+      return call({ action: 'report', id: me.id, ref })
+        .then((r) => (r && r.ok ? 'ok' : (r && r.error === 'limit' ? 'limit' : (r && r.error === 'member' ? 'member' : 'error'))))
+        .catch(() => 'error');
+    },
+
     // Согласие на участие: при отказе запись игрока удаляется из таблицы
     setOn(v, s) {
       me.on = !!v;
@@ -111,7 +147,7 @@
       if (me.on) {
         G.lb.report(s, true);
       } else {
-        me.net = 0; me.m1 = 0; me.name = '';
+        me.net = 0; me.m1 = 0; me.name = ''; me.sent = 0;
         persist();
         call({ action: 'remove', id: me.id }).then(() => { at = 0; }).catch(() => {});
       }

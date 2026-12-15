@@ -649,6 +649,9 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .lb-card .btn.small { margin-top: 4px; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--money-deep); text-decoration: underline; cursor: pointer; }
 
+.flagbtn { flex: none; width: 32px; height: 32px; margin-right: -6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; opacity: 0.55; }
+.flagbtn:active { background: var(--bg); opacity: 1; }
+
 /* Очень узкие экраны (320 px): кнопка «Завершить день» уходит под сумму, чтобы наличные не обрезались */
 @media (max-width: 350px) {
   .hud-money { flex-wrap: wrap; align-items: stretch; }
