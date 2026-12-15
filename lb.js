@@ -82,6 +82,9 @@
     enabled: () => {
       const cfg = C().leaderboard;
       if (!cfg || !cfg.url) return false;
+      // В приложении из магазина (Capacitor) рейтинг тоже включён: там адрес localhost, но это боевая версия
+      const cap = root.Capacitor;
+      if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) return true;
       const host = root.location ? root.location.hostname : '';
       return !cfg.hosts || cfg.hosts.indexOf(host) >= 0;
     },

@@ -251,6 +251,8 @@ h1, h2, h3, p { margin: 0; text-wrap: balance; }
 .form label { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .form input { min-height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); padding: 0 14px; font-size: 17px; width: 100%; }
 .form input:focus { outline: none; border-color: var(--money); }
+.form .rate-opt { display: flex; align-items: flex-start; gap: 10px; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--muted); cursor: pointer; }
+.form .rate-opt input { width: 22px; min-height: 22px; height: 22px; margin: 1px 0 0; padding: 0; flex: 0 0 22px; accent-color: var(--money-deep); }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--bg); border-radius: 16px; }
 .seg button { min-height: 44px; border: 0; border-radius: 12px; background: transparent; font-weight: 700; color: var(--muted); }
 .seg button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }

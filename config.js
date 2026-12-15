@@ -18,7 +18,7 @@
   const E = (euros) => Math.round(euros * 100); // евро -> целые центы
 
   G.CONFIG = {
-    title: G.t('От диплома до миллиарда'),
+    title: G.t('От диплома до миллиона'),
     currency: '€',
 
     // Рейтинг игроков через Google Таблицу (Apps Script, server/Code.gs). Пустой url выключает рейтинг игроков.
@@ -383,8 +383,8 @@
 
     // ---------- Соперники ----------
     // Десять богачей страны. Их состояние растёт с дрейфом growth в день и случайными колебаниями sigma.
-    // Победа: чистый капитал игрока не ниже winWorth и он занимает первое место в списке.
-    winWorth: E(1000000000),
+    // Победа: игрок становится первым в списке самых богатых людей страны (порог суммы не нужен).
+    winWorth: 0,
     rivals: [
       { id: 'steiner', name: G.t('Виктор Штайнер'), title: G.t('Промышленный холдинг'), start: E(420000000), growth: 0.00105, sigma: 0.008, face: { skin: '#EBC4A0', hair: '#9AA0A6', style: 'bald', mustache: true, glasses: true, age: 3, suit: '#2B3447' } },
       { id: 'martin', name: G.t('Элен Мартен'), title: G.t('Сеть отелей и курортов'), start: E(300000000), growth: 0.00120, sigma: 0.009, face: { gender: 'f', skin: '#F0CBA8', hair: '#B9BCC2', style: 'bob', age: 2, suit: '#5A2E3E', lips: '#B23A48' } },

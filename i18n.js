@@ -73,9 +73,9 @@
 
   // Заголовок страницы и подписи в index.html
   if (G.lang !== 'ru' && root.document) {
-    root.document.title = G.t('От диплома до миллиарда');
+    root.document.title = G.t('От диплома до миллиона');
     const m = root.document.querySelector('meta[name="apple-mobile-web-app-title"]');
-    if (m) m.setAttribute('content', G.t('Диплом → млрд'));
+    if (m) m.setAttribute('content', G.t('Диплом → млн'));
     const nav = root.document.getElementById('nav');
     if (nav) nav.setAttribute('aria-label', G.t('Разделы'));
   }

@@ -157,6 +157,7 @@
       '<div class="create-art" id="create-avatar">' + G.avatar(draft.avatar, 0, 132) + '</div>' +
       '<h1>' + esc(cfg.title) + G.t('</h1><p class="lead" id="create-lead"></p><form id="create-form" class="card form"><label for="player-name">Имя</label><input id="player-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words" placeholder="Как тебя зовут?" value="') + esc(draft.name) + '">' +
       pickersMarkup(draft) +
+      '<label class="rate-opt"><input type="checkbox" id="rate-on"' + (G.lb && G.lb.isOn() ? ' checked' : '') + '><span>' + G.t('Участвовать в рейтинге игроков. Другие увидят ник, капитал и день игры. Отключить можно в разделе «Банк».') + '</span></label>' +
       G.t('<button class="btn primary big" type="submit">Начать карьеру</button></form><p class="fine" id="create-fine"></p></div>');
     const text = () => {
       G.setCurrency(draft.currency);
@@ -186,7 +187,9 @@
         return;
       }
       G.audio.play('buy');
+      const rate = $('#rate-on', el);
       store.start({ name: draft.name, avatar: draft.avatar, country: draft.country, currency: draft.currency });
+      if (rate && G.lb && rate.checked !== G.lb.isOn()) G.lb.setOn(rate.checked, store.get());
     });
   }
 

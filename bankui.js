@@ -272,7 +272,7 @@
     const win = C().winWorth;
     const me = rows.find((r) => r.you);
     const topR = L.topRival(s);
-    const need = Math.max(win, topR);
+    const need = Math.max(win, topR, 1);
     const share = Math.max(0, Math.min(100, Math.round((L.netWorth(s) / need) * 100)));
     const faceOf = (r) => (r.you ? G.avatar(s.player.avatar, s.clothes, 36) : G.avatar(C().rivals.find((x) => x.id === r.id).face, 3, 36));
     const list = rows.map((r) =>
@@ -282,8 +282,8 @@
     return (
       G.tf('<section class="card"><h3>Самые богатые люди {c}</h3>', { c: L.countryOf(s).of }) +
       '<ul class="lb-list">' + list + '</ul>' +
-      '<div class="bar"><div class="fill money" style="width:' + share + G.t('%"></div></div><p class="hint">Победа: капитал не ниже ') + U.compact(win) + G.t(' и первое место. Сейчас ты на ') + me.rank + G.t('-м месте. ') +
-      (me.rank === 1 ? G.t('Осталось набрать ') + U.compact(Math.max(0, win - L.netWorth(s))) + '.' : G.t('Чтобы стать первым, нужно обогнать ') + U.compact(Math.max(topR, win)) + '.') + '</p></section>'
+      '<div class="bar"><div class="fill money" style="width:' + share + G.t('%"></div></div><p class="hint">') + G.tf('Цель: стать самым богатым человеком {c}. Сейчас ты на {n}-м месте.', { c: L.countryOf(s).of, n: me.rank }) + ' ' +
+      (me.rank === 1 ? '' : G.t('Чтобы стать первым, нужно обогнать ') + U.compact(topR) + '.') + '</p></section>'
     );
   };
   // ---------- Рейтинг игроков (Google Таблица) и богачи страны ----------

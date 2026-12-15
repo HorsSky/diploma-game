@@ -1,0 +1,26 @@
+{
+  "appId": "dev.anoptis.diplomagame",
+  "appName": "Диплом → млн",
+  "webDir": "www",
+  "backgroundColor": "#0a3550",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#0a3550"
+  },
+  "android": {
+    "backgroundColor": "#0a3550",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#0a3550",
+      "showSpinner": false
+    }
+  }
+}
