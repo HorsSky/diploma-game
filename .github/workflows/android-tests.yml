@@ -1,0 +1,50 @@
+# Подробное тестирование Android: сквозной тест (быстрый и подробный) + Monkey-тест на эмуляторе, затем отчёт.
+# Запуск: вкладка Actions → «Android Tests» → Run workflow. Отчёт виден прямо на странице запуска (Summary), файлы — в Artifacts.
+name: Android Tests
+on:
+  workflow_dispatch:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm install --no-save puppeteer-core
+      - run: node app-build.js www
+      - run: node app-build.js assets
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0d5a41' --splashBackgroundColor '#0a3550'
+      - run: node app-build.js patch
+      - run: npx cap sync android
+      - name: Отладочный APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Включить KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Эмулятор, тесты и отчёт
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          script: bash android-tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-tests
+          path: e2e-out/
