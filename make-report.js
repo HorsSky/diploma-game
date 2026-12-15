@@ -63,10 +63,10 @@ md += '### Системный журнал (logcat)\n\n';
 for (const st of ['A', 'B', 'C']) {
   const t = rd('logcat-' + st + '.txt');
   const fatal = lines(t, /FATAL EXCEPTION/).length;
-  const mine = lines(t, /Process: dev\.anoptis\.diplomagame/).length;
+  const mine = lines(t, /Process: horsky\.d2m/).length;
   const anrs = lines(t, /ANR in dev\.anoptis/).length;
   const native = lines(t, /SIGSEGV|SIGABRT|Fatal signal/).filter((l) => /anoptis|chromium|webview/i.test(l)).length;
-  const died = lines(t, /Process dev\.anoptis\.diplomagame \(pid \d+\) has died/).length;
+  const died = lines(t, /Process horsky\.d2m \(pid \d+\) has died/).length;
   const js = lines(t, /chromium.*CONSOLE.*Uncaught|chromium.*CONSOLE\(\d+\)\] "?Uncaught/).length;
   md += '- этап ' + st + ': падений приложения ' + mine + ', ANR ' + anrs + ', нативных сбоев ' + native + ', необработанных JS-исключений ' + js + (st === 'B' ? ' (перезапусков процесса: ' + died + ', они вызваны самим тестом)' : ', перезапусков процесса ' + died) + '\n';
   if (mine || anrs || native) { fail = true; problems.push('logcat этап ' + st + ': падение/ANR/нативный сбой'); }
