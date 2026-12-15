@@ -52,7 +52,6 @@
     sellEstate: (s, id) => L.sellEstate(s, id),
     buyBiz: (s, id) => L.buyBiz(s, id),
     sellBiz: (s, id) => L.sellBiz(s, id),
-    lottery: (s, n) => L.lottery(s, n),
     setProfile: (s, patch) => L.setProfile(s, patch),
     claimGoal: (s, id) => L.claimGoal(s, id),
     claimAllGoals: (s) => L.claimAllGoals(s),

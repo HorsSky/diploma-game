@@ -1,5 +1,5 @@
 /*
- * Рынки: акции, авто, недвижимость, бизнес, лотерея, пассивный доход и продажа имущества при нехватке денег.
+ * Рынки: акции, авто, недвижимость, бизнес, пассивный доход и продажа имущества при нехватке денег.
  * Все функции чистые: принимают состояние и возвращают { ok, state, ... } без мутаций. Деньги в центах.
  */
 (function (root) {
@@ -241,40 +241,6 @@
     if (n === 1) delete business[id];
     else business[id] = n - 1;
     return { ok: true, state: { ...s, cash: s.cash + proceeds, business }, item: d, proceeds };
-  };
-
-  // ---------- Лотерея ----------
-  L.lottery = function (s, n) {
-    if (s.over) return { ok: false, reason: 'over', state: s };
-    n = Math.floor(n);
-    const cfg = M().lottery;
-    if (!(n > 0)) return { ok: false, reason: 'qty', state: s };
-    const cost = cfg.ticket * n;
-    if (s.cash < cost) return { ok: false, reason: 'no-cash', state: s, price: cost };
-    let seed = s.rng >>> 0;
-    let won = 0;
-    let best = null;
-    for (let i = 0; i < n; i++) {
-      const o = L.nextRand(seed);
-      seed = o.seed;
-      let acc = 0;
-      for (const pr of cfg.prizes) {
-        acc += pr.p;
-        if (o.value < acc) {
-          won += cfg.ticket * pr.x;
-          if (!best || pr.x > best.x) best = pr;
-          break;
-        }
-      }
-    }
-    const lot = s.stats.lottery || { spent: 0, won: 0 };
-    const next = {
-      ...s,
-      rng: seed,
-      cash: s.cash - cost + won,
-      stats: { ...s.stats, spent: s.stats.spent + cost, lottery: { spent: lot.spent + cost, won: lot.won + won } },
-    };
-    return { ok: true, state: next, tickets: n, cost, won, best };
   };
 
   // ---------- Стоимость активов ----------

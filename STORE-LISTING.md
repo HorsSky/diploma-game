@@ -31,7 +31,7 @@
 ДЕНЬГИ РАБОТАЮТ НА ТЕБЯ
 • Покупай акции, недвижимость и бизнесы, которые приносят доход, пока ты спишь.
 • Открывай вклады и бери кредиты, следи за кредитным рейтингом.
-• Покупай машины и пробуй лотерею, если любишь риск.
+• Покупай машины, акции, недвижимость и бизнес — каждый выбор влияет на твой капитал.
 
 СОБЫТИЯ И ЦЕЛИ
 • Случайные ситуации с выбором: премия, поломка, налоговая или шанс на сделку.
@@ -75,7 +75,7 @@
 ГРОШІ ПРАЦЮЮТЬ НА ТЕБЕ
 • Купуй акції, нерухомість і бізнеси, які приносять дохід, поки ти спиш.
 • Відкривай вклади й бери кредити, стеж за кредитним рейтингом.
-• Купуй авто й пробуй лотерею, якщо любиш ризик.
+• Купуй авто, акції, нерухомість і бізнес — кожен вибір впливає на твій капітал.
 
 ПОДІЇ І ЦІЛІ
 • Випадкові ситуації з вибором: премія, поломка, податкова або шанс на угоду.
@@ -119,7 +119,7 @@ LIFE AND CAREER
 MAKE MONEY WORK FOR YOU
 • Buy stocks, real estate and businesses that pay you while you sleep.
 • Open deposits, take loans and keep an eye on your credit score.
-• Buy cars, or try the lottery if you like risk.
+• Buy cars, stocks, real estate and businesses — every choice shapes your net worth.
 
 EVENTS AND GOALS
 • Random situations with choices: a bonus, a breakdown, the tax office or a chance at a deal.
@@ -163,7 +163,7 @@ VIDA Y CARRERA
 QUE EL DINERO TRABAJE POR TI
 • Compra acciones, inmuebles y negocios que te pagan mientras duermes.
 • Abre depósitos, pide préstamos y cuida tu puntuación de crédito.
-• Compra coches o prueba la lotería si te gusta el riesgo.
+• Compra coches, acciones, inmuebles y negocios: cada decisión afecta a tu patrimonio.
 
 EVENTOS Y OBJETIVOS
 • Situaciones aleatorias con decisiones: un bonus, una avería, Hacienda o una oportunidad de negocio.
@@ -207,7 +207,7 @@ ADEMÁS
 让钱为你工作
 • 购买股票、房产和生意，让你睡觉时也有收入。
 • 开设存款、申请贷款，留意你的信用评分。
-• 买车，或者喜欢冒险就试试彩票。
+• 买车、股票、房产和生意，每个决定都会影响你的身家。
 
 事件与目标
 • 随机事件带来选择：奖金、故障、税务局，或是一次交易机会。

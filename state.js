@@ -176,7 +176,7 @@
       estate: {}, // id объекта -> сколько штук
       business: {}, // id бизнеса -> сколько штук
       market: null,
-      stats: { taps: 0, earned: 0, spent: 0, passive: 0, interestPaid: 0, depositInterest: 0, lottery: { spent: 0, won: 0 } },
+      stats: { taps: 0, earned: 0, spent: 0, passive: 0, interestPaid: 0, depositInterest: 0 },
       today: { earned: 0, taps: 0, spent: 0, choice: 0, goals: 0, startCash: c.startCash }, // за день: заработано, потрачено на учёбу и одежду, итог ситуаций, наличные утром
       history: [{ day: 0, net: c.startCash }],
       lastReport: null,

@@ -1,4 +1,4 @@
-/* Раздел «Инвестиции» (акции, недвижимость, бизнес, лотерея) и автосалон во вкладке «Транспорт».
+/* Раздел «Инвестиции» (акции, недвижимость, бизнес) и автосалон во вкладке «Транспорт».
    Подключается к ui.js через G.ui.kit и G.ui.handlers. Перед каждой покупкой показывается лист сделки со всем, что получишь. */
 (function (root) {
   'use strict';
@@ -17,10 +17,8 @@
     { id: 'stocks', name: G.t('Акции') },
     { id: 'estate', name: G.t('Недвижимость') },
     { id: 'business', name: G.t('Бизнес') },
-    { id: 'lottery', name: G.t('Лотерея') },
   ];
   let sub = 'stocks';
-  let lastLottery = null;
 
   const big = (c) => (Math.abs(c) >= 1e8 ? U.compact(c) : money(c, { round: Math.abs(c) >= 1e5 }));
   const price = (c) => money(c, { decimals: c % 100 !== 0 });
@@ -377,27 +375,6 @@
     );
   }
 
-  // ---------- Лотерея ----------
-  function lotteryMarkup(s) {
-    const cfg = M().lottery;
-    const ev = cfg.prizes.reduce((a, p) => a + p.p * p.x, 0);
-    const buy = (n) => '<button class="btn ' + (s.cash >= cfg.ticket * n ? 'primary' : 'ghost') + ' small" type="button" data-act="lottery" data-n="' + n + '">' + n + ' ' + U.plural(n, ['билет', 'билета', 'билетов']) + ' · ' + big(cfg.ticket * n) + '</button>';
-    const prizes = cfg.prizes
-      .slice()
-      .reverse()
-      .map((p) => '<li><span>' + esc(p.name) + '</span><b class="num">×' + p.x + G.t(' · шанс ') + (p.p * 100).toFixed(1).replace(/\.0$/, '') + '%</b></li>')
-      .join('');
-    const res = lastLottery
-      ? '<div class="event-card ' + (lastLottery.won > lastLottery.cost ? 'good' : lastLottery.won ? '' : 'bad') + G.t('"><div class="eyebrow">Последний розыгрыш</div><h3>') +
-        (lastLottery.won > 0 ? G.t('Выигрыш ') + big(lastLottery.won) : G.t('Пусто')) + G.t(' за ') + lastLottery.tickets + ' ' + U.plural(lastLottery.tickets, ['билет', 'билета', 'билетов']) + '</h3><p>' +
-        (lastLottery.best ? esc(lastLottery.best.name) + '.' : G.t('Не повезло.')) + G.t(' Потрачено ') + big(lastLottery.cost) + '.</p></div>'
-      : '';
-    return (
-      G.t('<section class="card"><div class="eyebrow">Лотерея «Счастливый день»</div><h3>Билет ') + money(cfg.ticket) + G.t('</h3><p class="muted">В среднем возвращается около ') + Math.round(ev * 100) + G.t('% потраченного. Это развлечение, а не способ разбогатеть.</p><div class="study-row three">') + buy(1) + buy(10) + buy(50) + '</div>' + res +
-      '<ul class="ledger">' + prizes + '</ul></section>'
-    );
-  }
-
   // ---------- Сборка ----------
   G.ui.carsMarkup = carsMarkup;
   G.ui.marketMarkup = function (s) {
@@ -405,7 +382,7 @@
     if (sub === 'stocks') body = stocksMarkup(s);
     else if (sub === 'estate') body = estateMarkup(s);
     else if (sub === 'business') body = businessMarkup(s);
-    else body = lotteryMarkup(s);
+    else body = stocksMarkup(s);
     return summary(s) + subtabs() + body;
   };
 
@@ -440,13 +417,6 @@
         const r = store().dispatch('sellBiz', d.id);
         if (r.ok) { G.audio.play('buy'); toast(G.t('Продано: ') + big(r.proceeds)); }
       });
-    },
-    lottery: (el) => {
-      const r = store().dispatch('lottery', Number(el.dataset.n));
-      if (!r.ok) { G.audio.play('error'); kit.shake(el); toast(G.t('Не хватает денег на билеты.'), 'warn'); return; }
-      lastLottery = { tickets: r.tickets, cost: r.cost, won: r.won, best: r.best };
-      if (r.won > r.cost) { G.audio.play('day'); kit.confetti(r.best && r.best.x >= 10 ? 60 : 20); } else G.audio.play(r.won ? 'tap' : 'error');
-      G.ui.refresh();
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

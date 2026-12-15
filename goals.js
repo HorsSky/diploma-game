@@ -345,7 +345,6 @@
       case 'study': bump.studyEnergy = (res && res.points) || 0; break;
       case 'promote': bump.promotions = 1; break;
       case 'resolveChoice': bump.choices = 1; break;
-      case 'lottery': bump.lottery = 1; break;
       case 'endDay': if (res && res.report && res.report.dayTotal > 0) bump.goodDays = 1; break;
       default: break;
     }
