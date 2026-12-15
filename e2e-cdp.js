@@ -18,7 +18,8 @@ class CdpPage {
       try { const pg = JSON.parse(await getJson('http://127.0.0.1:9222/json')).find((x) => x.type === 'page' && /localhost/.test(x.url)); if (pg) { this.wsUrl = pg.webSocketDebuggerUrl; await this.open(); this.dead = false; if (!this.quiet) console.log('   (связь с WebView восстановлена)'); return; } } catch (e) { /* ждём */ }
       await wait(1000);
     }
-    throw new Error('не удалось восстановить связь с WebView');
+    let seen = ''; try { seen = JSON.stringify(JSON.parse(await getJson('http://127.0.0.1:9222/json')).map((x) => ({ type: x.type, url: x.url }))); } catch (e) { seen = 'нет ответа /json: ' + e.message; }
+    throw new Error('не удалось восстановить связь с WebView; цели DevTools: ' + seen);
   }
   _send(method, params) { return new Promise((res, rej) => { const id = ++this.id; this.cb.set(id, { res, rej, method }); this.ws.send(JSON.stringify({ id, method, params: params || {} })); }); }
   async send(method, params) {

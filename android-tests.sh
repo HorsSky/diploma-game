@@ -34,6 +34,11 @@ launch 20
 timeout 900 node e2e-android.js 2>&1 | tee $OUT/result.txt
 RC_A=${PIPESTATUS[0]}
 timeout 120 adb logcat -d -v threadtime > $OUT/logcat-A.txt
+if [ "$RC_A" != "0" ]; then
+  echo "--- диагностика этапа A (rc=$RC_A): процесс и журнал ---"
+  timeout 20 adb shell pidof "$PKG" || echo "процесс приложения не найден"
+  grep -aiE "FATAL|AndroidRuntime|chromium.*(crash|kill)|lowmemorykiller|Process .* has died|am_kill|ANR in|Renderer" $OUT/logcat-A.txt | tail -25
+fi
 
 echo "=== ЭТАП B: подробный тест ==="
 adb logcat -c
