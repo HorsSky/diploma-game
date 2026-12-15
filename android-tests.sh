@@ -56,8 +56,8 @@ WATCH=$!
 for SEED in 101 202; do
   echo "--- monkey seed $SEED ---"
   adb shell monkey -p $PKG --throttle 70 --ignore-security-exceptions \
-    --pct-touch 65 --pct-motion 20 --pct-pinchzoom 5 --pct-trackball 0 --pct-nav 0 --pct-majornav 0 \
-    --pct-syskeys 0 --pct-appswitch 0 --pct-flip 0 --pct-anyevent 0 \
+    --pct-touch 70 --pct-motion 25 --pct-pinchzoom 5 --pct-trackball 0 --pct-nav 0 --pct-majornav 0 \
+    --pct-syskeys 0 --pct-appswitch 0 --pct-flip 0 --pct-anyevent 0 --pct-permission 0 \
     -s $SEED -v -v 6000 > $OUT/monkey-$SEED.txt 2>&1
   echo "код выхода monkey: $?" >> $OUT/monkey-$SEED.txt
   tail -n 4 $OUT/monkey-$SEED.txt

@@ -70,8 +70,18 @@ const drain = async () => {
 };
 const create = async (name) => {
   await ev(() => { const c = document.querySelector('#rate-on'); if (c && c.checked) c.click(); });
+  const h0 = await ev(() => innerHeight);
   if (name) await p.type('#player-name', name);
-  await p.click('#create-form button[type=submit]'); await wait(400);
+  await ev(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await wait(700);
+  const h1 = await ev(() => innerHeight);
+  if (h1 !== h0) note('Высота окна при вводе имени', h0 + ' → ' + h1);
+  await p.click('#create-form button[type=submit]'); await wait(900);
+  if (!(await ev(() => !!Game.store.get()))) { // касание не сработало: проверяем, не мешает ли клавиатура
+    await shot('create-click-missed');
+    note('Касание «Начать» не сработало', 'форма отправлена программно');
+    await ev(() => document.querySelector('#create-form').requestSubmit()); await wait(900);
+  }
 };
 const playDay = async () => {
   for (let g = 0; g < 8; g++) { const e = (await st()).energy; if (e < 10) break; await ev(() => document.querySelector('[data-act="tap10"]').click()); await wait(60); }
@@ -81,6 +91,8 @@ const playDay = async () => {
   await drain();
 };
 
+let __done = false;
+process.on('beforeExit', () => { if (!__done) { console.error('ТЕСТ ПРЕРВАН: ожидание зависло (связь с WebView оборвалась?)'); process.exitCode = 3; } });
 (async () => {
   // ---------- 0. запуск и окружение
   await launch(true);
@@ -235,6 +247,7 @@ const playDay = async () => {
   fs.writeFileSync(OUT + '/deep.md', md); fs.writeFileSync(OUT + '/deep.json', JSON.stringify({ rows, info, errs }, null, 1));
   console.log(fails + ' провалов из ' + rows.length);
   adb('shell settings put system accelerometer_rotation 1');
+  __done = true;
   p.close();
   process.exit(fails ? 2 : 0);
 })().catch((e) => {

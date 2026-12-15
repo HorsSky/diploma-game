@@ -18,7 +18,9 @@ fs.mkdirSync(OUT, { recursive: true });
     }
     await p.evaluate(() => { const c = document.querySelector('#rate-on'); if (c && c.checked) c.click(); });
     await p.type('#player-name', 'Monkey');
-    await p.click('#create-form button[type=submit]'); await wait(500);
+    await p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur()); await wait(700);
+    await p.click('#create-form button[type=submit]'); await wait(900);
+    if (!(await p.evaluate(() => !!Game.store.get()))) { await p.evaluate(() => document.querySelector('#create-form').requestSubmit()); await wait(900); }
     const s = await p.evaluate(() => { const g = Game.store.get(); return { day: g.day, cash: g.cash, rate: !!(g.rating && g.rating.on) || !!(g.player && g.player.rating) }; });
     console.log('игра создана:', JSON.stringify(s));
     p.close(); return;

@@ -7,11 +7,26 @@ class CdpPage {
   constructor(wsUrl, pageUrl) { this.wsUrl = wsUrl; this._url = pageUrl; this.id = 0; this.cb = new Map(); this.h = { pageerror: [], console: [] }; this.waiters = []; }
   async open() {
     this.ws = new WebSocket(this.wsUrl, { perMessageDeflate: false });
-    await new Promise((res, rej) => { this.ws.on('open', res); this.ws.on('error', rej); });
-    this.ws.on('message', (raw) => this._msg(JSON.parse(raw.toString())));
-    await this.send('Page.enable'); await this.send('Runtime.enable');
+    this.closed = false; const ws = this.ws;
+    await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
+    ws.on('message', (raw) => this._msg(JSON.parse(raw.toString())));
+    ws.on('close', (code) => { if (ws !== this.ws) return; this.closed = true; this.dead = true; if (!this.quiet) console.log('   (связь с WebView закрыта, код ' + code + ')'); for (const c of this.cb.values()) c.rej(new Error('ws closed during ' + c.method)); this.cb.clear(); });
+    await this._send('Page.enable'); await this._send('Runtime.enable');
   }
-  send(method, params) { return new Promise((res, rej) => { const id = ++this.id; this.cb.set(id, { res, rej, method }); this.ws.send(JSON.stringify({ id, method, params: params || {} })); }); }
+  async reopen() {
+    for (let i = 0; i < 40; i++) {
+      try { const pg = JSON.parse(await getJson('http://127.0.0.1:9222/json')).find((x) => x.type === 'page' && /localhost/.test(x.url)); if (pg) { this.wsUrl = pg.webSocketDebuggerUrl; await this.open(); this.dead = false; if (!this.quiet) console.log('   (связь с WebView восстановлена)'); return; } } catch (e) { /* ждём */ }
+      await wait(1000);
+    }
+    throw new Error('не удалось восстановить связь с WebView');
+  }
+  _send(method, params) { return new Promise((res, rej) => { const id = ++this.id; this.cb.set(id, { res, rej, method }); this.ws.send(JSON.stringify({ id, method, params: params || {} })); }); }
+  async send(method, params) {
+    for (let attempt = 0; ; attempt++) {
+      if (this.closed) await this.reopen();
+      try { return await this._send(method, params); } catch (e) { if (/ws closed/.test(e.message) && attempt < 3) { await wait(500); continue; } throw e; }
+    }
+  }
   _msg(m) {
     if (m.id) { const c = this.cb.get(m.id); if (!c) return; this.cb.delete(m.id); if (m.error) c.rej(new Error(c.method + ': ' + m.error.message)); else c.res(m.result); return; }
     if (m.method === 'Page.loadEventFired') { const w = this.waiters; this.waiters = []; w.forEach((f) => f()); }
@@ -47,7 +62,7 @@ class CdpPage {
     await this.evaluate((s) => { const e = document.querySelector(s); e.focus(); }, sel);
     await this.send('Input.insertText', { text });
   }
-  close() { try { this.ws.close(); } catch (e) { /* уже закрыт */ } }
+  close() { this.quiet = true; try { this.ws.close(); } catch (e) { /* уже закрыт */ } }
 }
 
 CdpPage.prototype.screenshot = async function (file) {
