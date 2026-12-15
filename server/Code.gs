@@ -136,9 +136,7 @@ function reportsSheet_(ss) {
 }
 
 function statsSheet_(ss) {
-  var st = ss.getSheetByName('stats');
-  if (st) return st;
-  st = ss.insertSheet('stats');
+  var st = ss.getSheetByName('stats') || ss.insertSheet('stats');
   var P = 'players!';
   var rows = [
     ['Показатель', 'Значение'],
@@ -158,9 +156,19 @@ function statsSheet_(ss) {
     ['С жалобами', '=COUNTIF(' + P + 'L2:L,">0")'],
     ['Помечены «быстро»', '=COUNTIF(' + P + 'M2:M,"быстро")']
   ];
+  // В таблицах с русской, украинской и др. локалью аргументы разделяются «;», а не «,»
+  var semi = false;
   for (var i = 0; i < rows.length; i++) {
     st.getRange(i + 1, 1).setValue(rows[i][0]);
-    if (i === 0) st.getRange(1, 2).setValue(rows[i][1]); else st.getRange(i + 1, 2).setFormula(rows[i][1]);
+    if (i === 0) { st.getRange(1, 2).setValue(rows[i][1]); continue; }
+    var f = rows[i][1];
+    var cell = st.getRange(i + 1, 2);
+    cell.setFormula(semi ? f.replace(/,/g, ';') : f);
+    if (!semi) SpreadsheetApp.flush();
+    if (!semi && String(cell.getDisplayValue()).indexOf('#ERROR') === 0) {
+      semi = true;
+      cell.setFormula(f.replace(/,/g, ';'));
+    }
   }
   st.getRange(1, 1, 1, 2).setFontWeight('bold');
   st.setColumnWidth(1, 300);
@@ -169,7 +177,9 @@ function statsSheet_(ss) {
 }
 
 function setup() {
-  Logger.log(sheet_().getParent().getUrl());
+  var ss = sheet_().getParent();
+  statsSheet_(ss); // пересоздаёт формулы на листе stats
+  Logger.log(ss.getUrl());
 }
 
 // Проверить все ники по фильтру и скрыть недопустимые (запуск вручную из редактора)
