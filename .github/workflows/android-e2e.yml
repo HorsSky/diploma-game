@@ -1,0 +1,49 @@
+# Сквозной тест игры внутри приложения Android: поднимается эмулятор, ставится отладочный APK, тест подключается к WebView.
+# Запуск: вкладка Actions → «Android E2E» → Run workflow. Результат: статус запуска, а в Artifacts — result.txt, скриншоты и logcat.
+name: Android E2E
+on:
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm install --no-save puppeteer-core
+      - run: node app-build.js www
+      - run: node app-build.js assets
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0d5a41' --splashBackgroundColor '#0a3550'
+      - run: node app-build.js patch
+      - run: npx cap sync android
+      - name: Отладочный APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Включить KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Эмулятор и тест
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash e2e-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-e2e
+          path: e2e-out/
