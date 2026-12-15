@@ -1,0 +1,53 @@
+# Сборка Android-приложения: отладочный APK (ставится на телефон) и AAB для Google Play.
+# Запуск: вкладка Actions → «Android» → Run workflow. Результат — в разделе Artifacts внизу страницы запуска.
+# Если в Settings → Secrets заданы ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
+# AAB собирается подписанным (его можно загружать в Google Play). Без них AAB получается неподписанным: годится только для проверки сборки.
+name: Android
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: node app-build.js www
+      - run: node app-build.js assets
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0d5a41' --splashBackgroundColor '#0a3550'
+      - name: Подготовка ключа подписи
+        if: env.KS_B64 != ''
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+      - run: node app-build.js patch
+      - run: npx cap sync android
+      - name: Отладочный APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: AAB для Google Play (подписан, если задан ключ; иначе без подписи, только для проверки)
+        working-directory: android
+        run: ./gradlew bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
