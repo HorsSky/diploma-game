@@ -4,10 +4,18 @@
 # подписывает приложение автоматически и загружает сборку в App Store Connect, откуда она попадает в TestFlight.
 # Запуск: вкладка Actions → «iOS» → Run workflow.
 name: iOS
+# Каждый час GitHub сам запускает сборку (компьютер владельца не нужен), пока Mac-раннеры заняты.
+# Чтобы остановить: Actions → «iOS» → меню «…» → Disable workflow.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
 jobs:
   build:
+    timeout-minutes: 60
     runs-on: macos-15-intel
     env:
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
