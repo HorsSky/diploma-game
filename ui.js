@@ -269,10 +269,22 @@
   // Плавный счётчик наличных: цифры бегут к новому значению, зелёная или красная вспышка показывает знак изменения
   let shownCash = null, cashRaf = 0;
   const fmtCash = (c) => (c >= 1e9 ? U.compact(c) : money(c, { round: c >= 1e6 }));
+  // Наличные всегда помещаются рядом с кнопкой «Завершить день»: шрифт уменьшается, а если и этого мало, сумма сокращается до млн/млрд
+  function setCashText(el, c) {
+    el.style.fontSize = '';
+    el.textContent = fmtCash(c);
+    const w = el.clientWidth;
+    if (!w || el.scrollWidth <= w) return;
+    const base = parseFloat(getComputedStyle(el).fontSize) || 30;
+    const fit = Math.floor(base * w / el.scrollWidth * 10) / 10;
+    if (fit >= 20) { el.style.fontSize = fit + 'px'; return; }
+    el.textContent = U.compact(c);
+    if (el.scrollWidth > w) el.style.fontSize = Math.max(18, Math.floor(base * w / el.scrollWidth * 10) / 10) + 'px';
+  }
   function animateCash(target) {
     const el = $('#hud-cash');
     if (!el) return;
-    if (shownCash === null || reduceMotion() || Math.abs(target - shownCash) < 2) { shownCash = target; el.textContent = fmtCash(target); return; }
+    if (shownCash === null || reduceMotion() || Math.abs(target - shownCash) < 2) { shownCash = target; setCashText(el, target); return; }
     const from = shownCash, delta = target - from, t0 = performance.now();
     el.classList.remove('flash-up', 'flash-down');
     void el.offsetWidth;
@@ -284,10 +296,21 @@
       const e = 1 - Math.pow(1 - k, 3);
       shownCash = Math.round(from + delta * e);
       const cur = $('#hud-cash');
-      if (cur) cur.textContent = fmtCash(shownCash);
+      if (cur) setCashText(cur, shownCash);
       if (k < 1) cashRaf = requestAnimationFrame(step); else shownCash = target;
     };
     cashRaf = requestAnimationFrame(step);
+  }
+  // Ширина колонки меняется, когда меняется подпись кнопки «День N · Завершить» или размер экрана: сумма подгоняется заново
+  const refitCash = () => { const el = $('#hud-cash'); if (el && shownCash !== null) setCashText(el, shownCash); };
+  root.addEventListener('resize', refitCash);
+  let cashObs = null;
+  function watchCash() {
+    const col = $('.money-col');
+    if (!col || typeof ResizeObserver === 'undefined') return;
+    if (cashObs) cashObs.disconnect();
+    cashObs = new ResizeObserver(refitCash);
+    cashObs.observe(col);
   }
   const reduceMotion = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -307,6 +330,7 @@
       hudKey = key;
       $('#hud').innerHTML = hudMarkup(s, st);
       shownCash = null;
+      watchCash();
     }
     animateCash(s.cash);
     setText('#hud-net', U.compact(net));

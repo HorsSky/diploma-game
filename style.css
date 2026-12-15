@@ -648,3 +648,10 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .lb-card .subtabs { margin: 6px 0 4px; }
 .lb-card .btn.small { margin-top: 4px; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--money-deep); text-decoration: underline; cursor: pointer; }
+
+/* Очень узкие экраны (320 px): кнопка «Завершить день» уходит под сумму, чтобы наличные не обрезались */
+@media (max-width: 350px) {
+  .hud-money { flex-wrap: wrap; align-items: stretch; }
+  .hud-money > div:first-child { flex: 1 1 100%; }
+  .end-day { width: 100%; justify-content: center; }
+}
