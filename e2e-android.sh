@@ -2,7 +2,7 @@
 # Запускается внутри эмулятора Android (см. .github/workflows/android-e2e.yml): ставит APK, открывает приложение,
 # подключается к его WebView по DevTools и прогоняет сквозной тест e2e-android.js.
 set -x
-PKG=dev.anoptis.diplomagame
+PKG=horsky.d2m
 mkdir -p e2e-out
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1

@@ -6,7 +6,7 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const { attach, wait } = require('./e2e-cdp.js');
 
-const PKG = 'dev.anoptis.diplomagame';
+const PKG = 'horsky.d2m';
 const LOCAL = !!process.env.E2E_LOCAL; // проверка самого теста в обычном Chrome без эмулятора
 const BASE = process.env.E2E_URL || 'https://localhost/index.html?lang=ru';
 const OUT = process.env.E2E_OUT || 'e2e-out';

@@ -2,7 +2,7 @@
 # Запускается внутри эмулятора Android (см. .github/workflows/android-tests.yml).
 # Этап A: быстрый сквозной тест (35 проверок). Этап B: подробный тест приложения. Этап C: Monkey-тест. Затем отчёт.
 set +e
-PKG=dev.anoptis.diplomagame
+PKG=horsky.d2m
 OUT=e2e-out
 mkdir -p $OUT/shots
 export E2E_OUT=$OUT
