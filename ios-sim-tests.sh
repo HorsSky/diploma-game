@@ -61,12 +61,19 @@ limited 1200 xcodebuild -project ios/App/App.xcodeproj -scheme AppMonkey -config
 echo "сборка 2 (build-for-testing): код $?"; tail -3 "$OUT/build2.log"
 
 run_monkey() {
-  local kind=$1 line udid name
-  line=$(cat "$OUT/pick-$kind.txt"); udid=${line%%|*}; name=$(echo "$line" | cut -d'|' -f2)
-  echo "=== Monkey (XCUITest) $kind: $name ==="
+  local kind=$1 line udid name attempt
+  # для UI-тестов берём симулятор iOS 18 (под него собран пакет SDK 18.5): на iOS 26 тестовый раннер ронял SpringBoard
+  line=$(python3 sim-pick.py "$([ $kind = iphone ] && echo iPhone || echo iPad)" 18 2>/dev/null); [ -z "$line" ] && line=$(cat "$OUT/pick-$kind.txt")
+  udid=${line%%|*}; name=$(echo "$line" | cut -d'|' -f2); echo "$line" > "$OUT/pick-monkey-$kind.txt"
+  echo "=== Monkey (XCUITest) $kind: $name ($(echo "$line" | cut -d'|' -f3)) ==="
+  for attempt in 1 2; do
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1; xcrun simctl erase "$udid" >/dev/null 2>&1
   xcrun simctl boot "$udid" 2>&1; limited 400 xcrun simctl bootstatus "$udid" -b > "$OUT/boot2-$kind.log" 2>&1
+  rm -rf "$OUT/monkey-$kind.xcresult"
   TEST_RUNNER_MONKEY_EVENTS=$MONKEY_EVENTS TEST_RUNNER_MONKEY_SEED=101 limited 1200 xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme AppMonkey -destination "platform=iOS Simulator,id=$udid" -derivedDataPath build-ui -only-testing:AppUITests/MonkeyUITests -resultBundlePath "$OUT/monkey-$kind.xcresult" > "$OUT/monkey-$kind.log" 2>&1
-  echo "monkey $kind: код $?"; grep -E 'MONKEY\||Test Suite .* (passed|failed)|TEST (SUCCEEDED|FAILED)' "$OUT/monkey-$kind.log" | tail -6
+  echo "monkey $kind (попытка $attempt): код $?"; grep -E 'MONKEY\||Test Suite .* (passed|failed)|TEST (SUCCEEDED|FAILED)' "$OUT/monkey-$kind.log" | tail -6
+  grep -q 'MONKEY|done' "$OUT/monkey-$kind.log" && break
+  done
   xcrun simctl io "$udid" screenshot "$OUT/shots/$kind-after-monkey.png" >/dev/null 2>&1
   xcrun simctl shutdown "$udid" >/dev/null 2>&1
 }

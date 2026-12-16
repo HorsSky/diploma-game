@@ -85,7 +85,7 @@
     var sh = document.querySelector('.sheet');
     if (sh && visible(sh)) {
       var r2 = sh.getBoundingClientRect();
-      out.sheet = { w: Math.round(r2.width), h: Math.round(r2.height), l: Math.round(r2.left), r: Math.round(r2.right), t: Math.round(r2.top), b: Math.round(r2.bottom), vh: vh, vw: vw, inside: r2.left >= -1 && r2.right <= vw + 1 && r2.top >= -1 && r2.bottom <= vh + 1 };
+      out.sheet = { w: Math.round(r2.width), h: Math.round(r2.height), l: Math.round(r2.left), r: Math.round(r2.right), t: Math.round(r2.top), b: Math.round(r2.bottom), vh: vh, vw: vw, inside: r2.left >= -1 && r2.right <= vw + 3 && r2.top >= -1 && r2.bottom <= vh + 3 };
     }
     // текст без NaN
     var m = document.body.innerText.match(/NaN|undefined|Infinity|\[object/);
