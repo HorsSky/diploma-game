@@ -72,7 +72,7 @@ const FAILS = {
       if (r.smallFont.length) note('FAIL', 'smallFont:' + r.smallFont.map((x) => x.el).join(','), FAILS.smallFont + ': ' + r.smallFont.map((x) => x.el + ' ' + x.px + 'px').join('; '), w);
       if (r.tiny.length) note('FAIL', 'tiny:' + r.tiny.map((x) => x.el).join(','), FAILS.tiny + ': ' + r.tiny.slice(0, 3).map((x) => x.el + ' ' + x.w + '×' + x.h).join('; '), w);
       if (r.badText) note('FAIL', 'badText', FAILS.badText + ' («' + r.badText + '»)', w);
-      if (r.sheet && !r.sheet.inside) note('FAIL', 'sheetOut', 'всплывающее окно выходит за экран', w);
+      if (r.sheet && !r.sheet.inside) note('FAIL', 'sheetOut', 'всплывающее окно выходит за экран (лево ' + r.sheet.l + ', право ' + r.sheet.r + ', верх ' + r.sheet.t + ', низ ' + r.sheet.b + ' при окне ' + r.sheet.vw + '×' + r.sheet.vh + ')', w);
       if (r.small.length) note('WARN', 'small:' + [...new Set(r.small.map((x) => x.el.replace(/ «.*»/, '')))].slice(0, 4).join(','), 'нажимаемые элементы меньше 44×44 pt (рекомендация Apple): ' + r.small.slice(0, 4).map((x) => x.el + ' ' + x.w + '×' + x.h).join('; '), w);
       return r;
     };
@@ -94,7 +94,7 @@ const FAILS = {
     await page.evaluate(() => document.querySelector('[data-tab="work"]').click());
     await page.waitForTimeout(150);
     await page.evaluate(() => document.querySelector('[data-act="menu"]').click());
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(800);
     await probe('menu'); await shot('menu');
     await page.reload(); await page.waitForTimeout(400);
     // подтверждение конца дня

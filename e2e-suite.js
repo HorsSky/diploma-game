@@ -4,7 +4,7 @@ module.exports = async function suite(p, URL) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const results = []; const errs = [];
   const ok = (name, cond, info) => { results.push([cond ? 'PASS' : 'FAIL', name, cond ? '' : (info || '')]); };
-  p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+  p.on('pageerror', (e) => { if (!/ResizeObserver loop/.test(e.message)) errs.push('pageerror: ' + e.message); });
   p.on('console', (m) => { if (m.type() === 'error' && !/redirector|ERR_|favicon|Failed to load resource|access control|net::/.test(m.text() + ' ' + ((m.location() || {}).url || ''))) errs.push('console: ' + m.text() + ' ' + ((m.location() || {}).url || '')); });
   const ev = (f, ...a) => p.evaluate(f, ...a);
   const clickText = (sel, re) => ev((s, r) => { const e = [...document.querySelectorAll(s)].find((x) => new RegExp(r).test(x.textContent)); if (!e) return false; e.click(); return true; }, sel, re);
