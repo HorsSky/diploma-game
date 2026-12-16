@@ -1,0 +1,24 @@
+2026-12-16 08:42:34.037 App[13233:43452] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/848E3CC1-B897-489A-80E3-DCCC0BC54F53/data/Containers/Data/Application/C0E3556F-FE15-4F65-84B7-B8E3EFEEC541/Library/Cookies/horsky.d2m.binarycookies
+⚡️  Loading app at capacitor://localhost...
+SplashScreen.hideSplash: SplashScreen was automatically hidden after default timeout. You should call `SplashScreen.hide()` as soon as your web app is loaded (or increase the timeout). Read more at https://capacitorjs.com/docs/apis/splash-screen#hiding-the-splash-screen
+⚡️  WebView loaded
+⚡️  [log] - E2E|{"t":"info","info":{"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148","w":402,"h":874,"dpr":3,"touchPoints":5,"platform":"ios","native":true,"origin":"capacitor://localhost","safe":{"top":62,"right":0,"bottom":34,"left":0},"audioSession":true,"scale":1,"lang":"en-US"}}
+⚡️  [log] - E2E|{"t":"check","id":"N01","name":"приложение запущено как нативное iOS (Capacitor)","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"check","id":"N02","name":"страница из пакета приложения (capacitor://localhost)","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"check","id":"N03","name":"касания поддерживаются","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"check","id":"N04","name":"экран создания: раскладка без ошибок","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"check","id":"N05","name":"старт игры: €3000 и 50 энергии","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"check","id":"N06","name":"тап по «Работать» даёт деньги и тратит энергию","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"layout","tab":"work","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":4,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"home","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":8,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"transport","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":3,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"wardrobe","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":4,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"market","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":6,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"bank","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":7,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"skills","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":15,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"goals","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":5,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"layout","tab":"stats","vw":402,"vh":874,"column":{"w":402,"ratio":1},"small":8,"nav":{"top":765,"bottom":874,"left":0,"right":402},"hud":{"top":0,"bottom":239,"left":0,"right":402}}
+⚡️  [log] - E2E|{"t":"check","id":"N07","name":"все 9 вкладок открываются, раскладка без ошибок","ok":true,"info":""}
+⚡️  [log] - E2E|{"t":"note","text":"мелких (<44pt) нажимаемых элементов на последнем экране: 8"}
+⚡️  [log] - E2E|{"t":"check","id":"N08","name":"окно меню: раскладка без ошибок","ok":false,"info":" окно: {\"w\":402,\"h\":476,\"l\":0,\"r\":402,\"t\":410,\"b\":886,\"vh\":874,\"vw\":402,\"inside\":false}"}
+⚡️  [log] - E2E|{"t":"check","id":"N09","name":"конец дня: день сменился, есть отчёт","okhorsky.d2m: 13233

@@ -1,0 +1,45 @@
+E2E|{"t":"info","info":{"ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)","w":820,"h":1180,"dpr":2,"touchPoints":5,"platform":"ios","native":true,"origin":"capacitor://localhost","safe":{"top":0,"right":0,"bottom":0,"left":0},"audioSession":true,"scale":1,"lang":"en-US"}}
+E2E|{"t":"check","id":"N06","name":"тап по «Работать» даёт деньги и тратит энергию","ok":true,"info":""}
+E2E|{"t":"check","id":"N01","name":"приложение запущено как нативное iOS (Capacitor)","ok":true,"info":""}
+E2E|{"t":"layout","tab":"work","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":4,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"check","id":"N02","name":"страница из пакета приложения (capacitor://localhost)","ok":true,"info":""}
+E2E|{"t":"layout","tab":"transport","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":3,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"layout","tab":"wardrobe","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":4,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"layout","tab":"home","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":8,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"check","id":"N03","name":"касания поддерживаются","ok":true,"info":""}
+E2E|{"t":"layout","tab":"market","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":6,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"layout","tab":"bank","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":7,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"layout","tab":"skills","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":15,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"layout","tab":"goals","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":5,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"check","id":"N04","name":"экран создания: раскладка без ошибок","ok":true,"info":""}
+E2E|{"t":"layout","tab":"stats","vw":820,"vh":1180,"column":{"w":560,"ratio":0.68},"small":8,"nav":{"top":1080,"bottom":1180,"left":130,"right":690},"hud":{"top":0,"bottom":213,"left":130,"right":690}}
+E2E|{"t":"check","id":"N05","name":"старт игры: €3000 и 50 энергии","ok":true,"info":""}
+E2E|{"t":"check","id":"N07","name":"все 9 вкладок открываются, раскладка без ошибок","ok":true,"info":""}
+E2E|{"t":"note","text":"мелких (<44pt) нажимаемых элементов на последнем экране: 8"}
+E2E|{"t":"check","id":"N08","name":"окно меню: раскладка без ошибок","ok":true,"info":""}
+E2E|{"t":"check","id":"N09","name":"конец дня: день сменился, есть отчёт","ok":true,"info":""}
+E2E|{"t":"check","id":"N10","name":"утром энергия восстановлена","ok":true,"info":""}
+E2E|{"t":"check","id":"N11","name":"после перезагрузки страницы день и деньги те же","ok":true,"info":""}
+E2E|{"t":"check","id":"N12","name":"после перезагрузки раскладка без ошибок","ok":true,"info":""}
+E2E|{"t":"monkey-start"}
+E2E|{"t":"monkey-progress","i":200,"of":3000}
+E2E|{"t":"monkey-progress","i":400,"of":3000}
+E2E|{"t":"monkey-progress","i":600,"of":3000}
+E2E|{"t":"monkey-progress","i":800,"of":3000}
+E2E|{"t":"monkey-progress","i":1000,"of":3000}
+E2E|{"t":"monkey-progress","i":1200,"of":3000}
+E2E|{"t":"monkey-progress","i":1400,"of":3000}
+E2E|{"t":"monkey-progress","i":1600,"of":3000}
+E2E|{"t":"monkey-progress","i":1800,"of":3000}
+E2E|{"t":"monkey-progress","i":2000,"of":3000}
+E2E|{"t":"monkey-progress","i":2200,"of":3000}
+E2E|{"t":"monkey-progress","i":2400,"of":3000}
+E2E|{"t":"monkey-progress","i":2600,"of":3000}
+E2E|{"t":"monkey-progress","i":2800,"of":3000}
+E2E|{"t":"monkey-progress","i":3000,"of":3000}
+E2E|{"t":"check","id":"N13","name":"Monkey в приложении: 3000 случайных событий за 93 с, игра жива","ok":true,"info":""}
+E2E|{"t":"check","id":"N14","name":"после Monkey раскладка без ошибок","ok":true,"info":""}
+E2E|{"t":"check","id":"N15","name":"нет ошибок JS за весь прогон","ok":true,"info":""}
+E2E|{"t":"summary","pass":15,"fail":0,"monkey":{"events":3000,"secs":93,"healthFails":[],"restarts":0},"errs":[]}
+E2E|{"t":"done"}
+E2E|{"t":"mini","safe":{"top":32,"right":0,"bottom":25,"left":0},"vw":820,"vh":1180,"hud":[0,213],"hudPadTop":"42px","btnTop":44,"column":{"w":560,"ratio":0.68}}

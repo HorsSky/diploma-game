@@ -1,0 +1,400 @@
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "overflowX": false,
+     "overflowY": false,
+     "column": {
+      "w": 560,
+      "ratio": 0.83
+     },
+     "hud": {
+      "top": 0,
+      "bottom": 184,
+      "left": 59,
+      "right": 619
+     },
+     "nav": {
+      "top": 949,
+      "bottom": 1024,
+      "left": 59,
+      "right": 619
+     },
+     "navInside": true,
+     "hudInside": true,
+     "targets": 21,
+     "small": [
+      {
+       "el": "button[act=sound]",
+       "w": 40,
+       "h": 40
+      },
+      {
+       "el": "button[act=theme]",
+       "w": 40,
+       "h": 40
+      },
+      {
+       "el": "button[act=menu]",
+       "w": 40,
+       "h": 40
+      },
+      {
+       "el": "button[act=vacancies] «Смотреть вакансии»",
+       "w": 496,
+       "h": 40
+      }
+     ],
+     "tiny": [],
+     "offscreen": [],
+     "smallFont": [],
+     "underTop": false,
+     "sheet": {
+      "w": 460,
+      "h": 432,
+      "l": 109,
+      "r": 569,
+      "t": 296,
+      "b": 728,
+      "vh": 1024,
+      "vw": 678,
+      "inside": true
+     },
+     "badText": ""
+    },
+    "end-day": {
+     "vw": 678,
+     "vh": 1024,
+     "dpr": 2,
+     "safe": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "overflowX": false,
+     "overflowY": false,
+     "column": {
+      "w": 560,
+      "ratio": 0.83
+     },
+     "hud": {
+      "top": 0,
+      "bottom": 184,
+      "left": 59,
+      "right": 619
+     },
+     "nav": {
+      "top": 949,
+      "bottom": 1024,
+      "left": 59,
+      "right": 619
+     },
+     "navInside": true,
+     "hudInside": true,
+     "targets": 18,
+     "small": [
+      {
+       "el": "button[act=sound]",
+       "w": 40,
+       "h": 40
+      },
+      {
+       "el": "button[act=theme]",
+       "w": 40,
+       "h": 40
+      },
+      {
+       "el": "button[act=menu]",
+       "w": 40,
+       "h": 40
+      },
+      {
+       "el": "button[act=vacancies] «Смотреть вакансии»",
+       "w": 496,
+       "h": 40
+      }
+     ],
+     "tiny": [],
+     "offscreen": [],
+     "smallFont": [],
+     "underTop": false,
+     "sheet": {
+      "w": 460,
+      "h": 254,
+      "l": 109,
+      "r": 569,
+      "t": 385,
+      "b": 639,
+      "vh": 1024,
+      "vw": 678,
+      "inside": true
+     },
+     "badText": ""
+    }
+   },
+   "column": {
+    "w": 560,
+    "ratio": 0.83
+   }
+  }
+ ],
+ "findings": [
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=vacancies] «Смотреть вакансии» 311×40",
+   "where": [
+    "iphone-se3 / work",
+    "iphone-se3 / menu",
+    "iphone-se3 / end-day",
+    "iphone-16 / work",
+    "iphone-16 / menu",
+    "iphone-16 / end-day",
+    "iphone-16pm / work",
+    "iphone-16pm / menu",
+    "iphone-16pm / end-day",
+    "ipad-mini-p / work",
+    "ipad-mini-p / menu",
+    "ipad-mini-p / end-day",
+    "ipad-mini-p / rotated",
+    "ipad-mini-l / work",
+    "ipad-mini-l / menu",
+    "ipad-mini-l / end-day",
+    "ipad-a16-p / work",
+    "ipad-a16-p / menu",
+    "ipad-a16-p / end-day",
+    "ipad-a16-p / rotated",
+    "ipad-a16-l / work",
+    "ipad-a16-l / menu",
+    "ipad-a16-l / end-day",
+    "ipad-pro11-p / work",
+    "ipad-pro11-p / menu",
+    "ipad-pro11-p / end-day",
+    "ipad-pro11-p / rotated",
+    "ipad-pro11-l / work",
+    "ipad-pro11-l / menu",
+    "ipad-pro11-l / end-day",
+    "ipad-pro13-p / work",
+    "ipad-pro13-p / menu",
+    "ipad-pro13-p / end-day",
+    "ipad-pro13-p / rotated",
+    "ipad-pro13-l / work",
+    "ipad-pro13-l / menu",
+    "ipad-pro13-l / end-day",
+    "ipad-slideover / work",
+    "ipad-slideover / menu",
+    "ipad-slideover / end-day",
+    "ipad-split-third / work",
+    "ipad-split-third / menu",
+    "ipad-split-third / end-day",
+    "ipad-split-half / work",
+    "ipad-split-half / menu",
+    "ipad-split-half / end-day"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=move] «Переехать» 311×40",
+   "where": [
+    "iphone-se3 / home",
+    "iphone-16 / home",
+    "iphone-16pm / home",
+    "ipad-mini-p / home",
+    "ipad-mini-l / home",
+    "ipad-a16-p / home",
+    "ipad-a16-l / home",
+    "ipad-pro11-p / home",
+    "ipad-pro11-l / home",
+    "ipad-pro13-p / home",
+    "ipad-pro13-l / home",
+    "ipad-slideover / home",
+    "ipad-split-third / home",
+    "ipad-split-half / home"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40",
+   "where": [
+    "iphone-se3 / transport",
+    "iphone-se3 / skills",
+    "iphone-se3 / stats",
+    "iphone-16 / transport",
+    "iphone-16 / stats",
+    "iphone-16pm / transport",
+    "iphone-16pm / stats",
+    "ipad-mini-p / transport",
+    "ipad-mini-p / stats",
+    "ipad-mini-l / transport",
+    "ipad-mini-l / stats",
+    "ipad-a16-p / transport",
+    "ipad-a16-p / stats",
+    "ipad-a16-l / transport",
+    "ipad-a16-l / stats",
+    "ipad-pro11-p / transport",
+    "ipad-pro11-p / stats",
+    "ipad-pro11-l / transport",
+    "ipad-pro11-l / stats",
+    "ipad-pro13-p / transport",
+    "ipad-pro13-p / stats",
+    "ipad-pro13-l / transport",
+    "ipad-pro13-l / stats",
+    "ipad-slideover / transport",
+    "ipad-slideover / skills",
+    "ipad-slideover / stats",
+    "ipad-split-third / transport",
+    "ipad-split-third / stats",
+    "ipad-split-half / transport",
+    "ipad-split-half / stats"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=buy-clothes] «Купить за €100» 311×40",
+   "where": [
+    "iphone-se3 / wardrobe",
+    "iphone-16 / wardrobe",
+    "iphone-16pm / wardrobe",
+    "ipad-mini-p / wardrobe",
+    "ipad-mini-l / wardrobe",
+    "ipad-a16-p / wardrobe",
+    "ipad-a16-l / wardrobe",
+    "ipad-pro11-p / wardrobe",
+    "ipad-pro11-l / wardrobe",
+    "ipad-pro13-p / wardrobe",
+    "ipad-pro13-l / wardrobe",
+    "ipad-slideover / wardrobe",
+    "ipad-split-third / wardrobe",
+    "ipad-split-half / wardrobe"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=msub] «Акции» 86×40",
+   "where": [
+    "iphone-se3 / market",
+    "iphone-16 / market",
+    "iphone-16pm / market",
+    "ipad-mini-p / market",
+    "ipad-mini-l / market",
+    "ipad-a16-p / market",
+    "ipad-a16-l / market",
+    "ipad-pro11-p / market",
+    "ipad-pro11-l / market",
+    "ipad-pro13-p / market",
+    "ipad-pro13-l / market",
+    "ipad-slideover / market",
+    "ipad-split-third / market",
+    "ipad-split-half / market"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=dep-open] «Открыть вклад» 311×40",
+   "where": [
+    "iphone-se3 / bank",
+    "iphone-16 / bank",
+    "iphone-16pm / bank",
+    "ipad-mini-p / bank",
+    "ipad-mini-l / bank",
+    "ipad-a16-p / bank",
+    "ipad-a16-l / bank",
+    "ipad-pro11-p / bank",
+    "ipad-pro11-l / bank",
+    "ipad-pro13-p / bank",
+    "ipad-pro13-l / bank",
+    "ipad-slideover / bank",
+    "ipad-split-third / bank",
+    "ipad-split-half / bank"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=gsub] «Миссии» 96×40",
+   "where": [
+    "iphone-se3 / goals",
+    "iphone-16 / goals",
+    "iphone-16pm / goals",
+    "ipad-mini-p / goals",
+    "ipad-mini-l / goals",
+    "ipad-a16-p / goals",
+    "ipad-a16-l / goals",
+    "ipad-pro11-p / goals",
+    "ipad-pro11-l / goals",
+    "ipad-pro13-p / goals",
+    "ipad-pro13-l / goals",
+    "ipad-slideover / goals",
+    "ipad-split-third / goals",
+    "ipad-split-half / goals"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): button[act=sound] 40×40; button[act=theme] 40×40; button[act=menu] 40×40; button[act=study] «Занятие: 10 энерги» 123×40",
+   "where": [
+    "iphone-16 / skills",
+    "iphone-16pm / skills",
+    "ipad-mini-p / skills",
+    "ipad-mini-l / skills",
+    "ipad-a16-p / skills",
+    "ipad-a16-l / skills",
+    "ipad-pro11-p / skills",
+    "ipad-pro11-l / skills",
+    "ipad-pro13-p / skills",
+    "ipad-pro13-l / skills",
+    "ipad-split-third / skills",
+    "ipad-split-half / skills"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "нажимаемые элементы меньше 44×44 pt (рекомендация Apple): label.rate-opt «Участвовать в рейт» 488×35",
+   "where": [
+    "ipad-mini-p / create",
+    "ipad-mini-l / create",
+    "ipad-a16-p / create",
+    "ipad-a16-l / create",
+    "ipad-pro11-p / create",
+    "ipad-pro11-l / create",
+    "ipad-pro13-p / create",
+    "ipad-pro13-l / create",
+    "ipad-split-half / create"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "игра занимает 55% ширины (колонка 560 px из 1024), по бокам пустые поля",
+   "where": [
+    "ipad-mini-l"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "игра занимает 59% ширины (колонка 560 px из 944), по бокам пустые поля",
+   "where": [
+    "ipad-a16-l"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "игра занимает 47% ширины (колонка 560 px из 1194), по бокам пустые поля",
+   "where": [
+    "ipad-pro11-l"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "игра занимает 54% ширины (колонка 560 px из 1032), по бокам пустые поля",
+   "where": [
+    "ipad-pro13-p"
+   ]
+  },
+  {
+   "sev": "WARN",
+   "text": "игра занимает 41% ширины (колонка 560 px из 1376), по бокам пустые поля",
+   "where": [
+    "ipad-pro13-l"
+   ]
+  }
+ ]
+}
