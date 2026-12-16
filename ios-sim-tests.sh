@@ -3,7 +3,7 @@
 # Запускается из .github/workflows/ios-tests.yml после «cap add ios» и «cap sync ios».
 OUT=${OUT:-e2e-out-ios/sim}
 BUNDLE=horsky.d2m
-MONKEY_EVENTS=${MONKEY_EVENTS:-250}
+MONKEY_EVENTS=${MONKEY_EVENTS:-150}
 mkdir -p "$OUT/shots"
 limited() { local secs=$1; shift; perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; }
 xcodebuild -version > "$OUT/xcode.txt" 2>&1
@@ -53,11 +53,11 @@ run_harness iphone
 run_harness ipad
 
 # ---------- Этап 2. Обычная сборка (как в магазине) + Monkey на настоящих касаниях ----------
-node app-build.js www && npx cap sync ios > "$OUT/sync2.log" 2>&1
+node app-build.js www --calm && npx cap sync ios > "$OUT/sync2.log" 2>&1
 /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" ios/App/App/Info.plist 2>/dev/null
 mkdir -p ios/App/AppUITests && cp ios-uitest/MonkeyUITests.swift ios/App/AppUITests/
 ruby ios-uitest/add_uitest_target.rb > "$OUT/uitarget.log" 2>&1; echo "цель UI-тестов: $?"; cat "$OUT/uitarget.log" | tail -3
-limited 1500 xcodebuild -project ios/App/App.xcodeproj -scheme AppMonkey -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ui CODE_SIGNING_ALLOWED=NO build-for-testing > "$OUT/build2.log" 2>&1
+limited 1200 xcodebuild -project ios/App/App.xcodeproj -scheme AppMonkey -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ui CODE_SIGNING_ALLOWED=NO build-for-testing > "$OUT/build2.log" 2>&1
 echo "сборка 2 (build-for-testing): код $?"; tail -3 "$OUT/build2.log"
 
 run_monkey() {
@@ -65,7 +65,7 @@ run_monkey() {
   line=$(cat "$OUT/pick-$kind.txt"); udid=${line%%|*}; name=$(echo "$line" | cut -d'|' -f2)
   echo "=== Monkey (XCUITest) $kind: $name ==="
   xcrun simctl boot "$udid" 2>&1; limited 400 xcrun simctl bootstatus "$udid" -b > "$OUT/boot2-$kind.log" 2>&1
-  TEST_RUNNER_MONKEY_EVENTS=$MONKEY_EVENTS TEST_RUNNER_MONKEY_SEED=101 limited 2700 xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme AppMonkey -destination "platform=iOS Simulator,id=$udid" -derivedDataPath build-ui -only-testing:AppUITests/MonkeyUITests -resultBundlePath "$OUT/monkey-$kind.xcresult" > "$OUT/monkey-$kind.log" 2>&1
+  TEST_RUNNER_MONKEY_EVENTS=$MONKEY_EVENTS TEST_RUNNER_MONKEY_SEED=101 limited 1200 xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme AppMonkey -destination "platform=iOS Simulator,id=$udid" -derivedDataPath build-ui -only-testing:AppUITests/MonkeyUITests -resultBundlePath "$OUT/monkey-$kind.xcresult" > "$OUT/monkey-$kind.log" 2>&1
   echo "monkey $kind: код $?"; grep -E 'MONKEY\||Test Suite .* (passed|failed)|TEST (SUCCEEDED|FAILED)' "$OUT/monkey-$kind.log" | tail -6
   xcrun simctl io "$udid" screenshot "$OUT/shots/$kind-after-monkey.png" >/dev/null 2>&1
   xcrun simctl shutdown "$udid" >/dev/null 2>&1

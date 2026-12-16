@@ -44,6 +44,14 @@ function www() {
     fs.writeFileSync(idx, h);
     console.log('www: добавлена самопроверка (--e2e)');
   }
+  // сборка для Monkey на настоящих касаниях: без бесконечных CSS-анимаций, иначе XCUITest минуту ждёт «простоя» приложения на каждое касание
+  if (process.argv.includes('--calm')) {
+    const idx = path.join(out, 'index.html');
+    let h = fs.readFileSync(idx, 'utf8');
+    h = h.replace('</head>', '<style>*,*::before,*::after{animation:none!important;transition:none!important}</style>\n</head>');
+    fs.writeFileSync(idx, h);
+    console.log('www: отключены анимации (--calm)');
+  }
 }
 
 function assets() {
