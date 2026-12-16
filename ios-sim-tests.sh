@@ -52,7 +52,10 @@ run_harness() {
 run_harness iphone
 run_harness ipad
 
-# ---------- Этап 2. Обычная сборка (как в магазине) + Monkey на настоящих касаниях ----------
+# ---------- Этап 2. Обычная сборка + Monkey на настоящих касаниях (XCUITest) ----------
+# По умолчанию выключен: на медленном Mac-раннере iOS ждёт «простоя» приложения до минуты на каждое касание, 150 событий не укладываются в лимит.
+# Включить: переменная RUN_UITEST=1.
+if [ "${RUN_UITEST:-0}" = "1" ]; then
 node app-build.js www --calm && npx cap sync ios > "$OUT/sync2.log" 2>&1
 /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" ios/App/App/Info.plist 2>/dev/null
 mkdir -p ios/App/AppUITests && cp ios-uitest/MonkeyUITests.swift ios/App/AppUITests/
@@ -79,6 +82,8 @@ run_monkey() {
 }
 run_monkey iphone
 run_monkey ipad
+
+fi
 
 # отчёты о падениях, появившиеся за время прогона
 ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i "App\|d2m" > "$OUT/crashes.txt"

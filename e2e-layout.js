@@ -61,6 +61,8 @@ const FAILS = {
     const row = { id: m.id, label: m.label, kind: m.kind, vp: null, screens: {} };
     const shot = async (name) => { try { await page.screenshot({ path: path.join(SHOTS, m.id + '-' + name + '.jpg'), type: 'jpeg', quality: 72 }); } catch (e) { /* снимок не критичен */ } };
     const probe = async (screen) => {
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => { try { return isFinite(a.effect.getComputedTiming().endTime); } catch (e) { return false; } }).map((a) => a.finished.catch(() => 0)))).catch(() => 0);
+      await page.waitForTimeout(150);
       const r = await page.evaluate(() => window.LayoutProbe.run());
       row.screens[screen] = r; row.vp = row.vp || r.vw + '×' + r.vh + ' @' + r.dpr + 'x';
       const w = m.id + ' / ' + screen;
