@@ -95,6 +95,8 @@
     click('[data-tab="work"]'); await wait(200);
     // меню и конец дня
     click('[data-act="menu"]'); await wait(450);
+    try { await Promise.all(document.getAnimations().filter(function (a) { try { return isFinite(a.effect.getComputedTiming().endTime); } catch (e) { return false; } }).map(function (a) { return a.finished.catch(function () {}); })); } catch (e) {}
+    await wait(150);
     var pm = probeChecks('N08', 'menu');
     ok('N08', 'окно меню: раскладка без ошибок', pm.fails.length === 0 && (!pm.r.sheet || pm.r.sheet.inside), pm.fails.join('; ') + ' окно: ' + JSON.stringify(pm.r.sheet));
     var last = [].slice.call(document.querySelectorAll('.sheet .btn')).pop(); if (last) last.click(); await wait(300);
