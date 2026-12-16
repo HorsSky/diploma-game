@@ -1,0 +1,142 @@
+# Тесты iOS и iPadOS: сквозной E2E и раскладка на WebKit (Linux, быстро), затем нативные симуляторы iPhone и iPad (macOS)
+# с самопроверкой внутри приложения и Monkey. Итог: страница Summary этого запуска и ветка ios-reports (отчёт и снимки экрана).
+# Запуск: вкладка Actions → «iOS Tests» → Run workflow.
+name: iOS Tests
+on:
+  workflow_dispatch:
+    inputs:
+      monkey_events:
+        description: 'Событий нативного Monkey на каждое устройство'
+        default: '250'
+  # запуск без кнопки: отправка коммита в ветку run-ios-tests
+  push:
+    branches: ['run-ios-tests']
+concurrency:
+  group: ios-tests
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  webkit-func:
+    name: E2E на WebKit (${{ matrix.device }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ['iPhone 16 Pro', 'iPad (gen 11)', 'iPad (gen 11) landscape']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps webkit
+      - name: Сквозной E2E
+        env:
+          E2E_DEVICE: ${{ matrix.device }}
+          E2E_OUT: out
+        run: node e2e-pw.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-func-${{ strategy.job-index }}
+          path: out/
+          if-no-files-found: ignore
+
+  webkit-layout:
+    name: Раскладка и iPadOS (WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps webkit
+      - name: Матрица устройств
+        env:
+          E2E_OUT: out
+        run: node e2e-layout.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-layout
+          path: out/
+          if-no-files-found: ignore
+
+  simulators:
+    name: Симуляторы iPhone и iPad (macOS)
+    runs-on: macos-15-intel
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node app-build.js www
+      - run: node app-build.js assets
+      - run: npx cap add ios
+      - run: npx capacitor-assets generate --ios --iconBackgroundColor '#0d5a41' --splashBackgroundColor '#0a3550'
+      - run: node app-build.js patch
+      - name: Ruby-библиотека xcodeproj (для цели UI-тестов)
+        run: |
+          ruby -e "require 'xcodeproj'; puts Xcodeproj::VERSION" || sudo gem install xcodeproj --no-document
+          ruby -e "require 'xcodeproj'; puts Xcodeproj::VERSION"
+      - name: Прогон на симуляторах
+        env:
+          MONKEY_EVENTS: ${{ github.event.inputs.monkey_events }}
+          OUT: e2e-out-ios/sim
+        run: bash ios-sim-tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-sim
+          path: |
+            e2e-out-ios/sim
+            !e2e-out-ios/sim/diag
+          if-no-files-found: ignore
+
+  report:
+    name: Итоговый отчёт
+    needs: [webkit-func, webkit-layout, simulators]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Отчёт
+        run: |
+          node make-ios-report.js art > REPORT-ios.md
+          cat REPORT-ios.md >> "$GITHUB_STEP_SUMMARY"
+          cat art/verdict.txt; echo
+      - name: Публикация отчёта и снимков в ветку ios-reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf pub && mkdir -p pub/shots pub/logs
+          cp REPORT-ios.md pub/
+          find art -type f \( -name '*.jpg' -o -name '*.png' \) | while read f; do
+            rel=${f#art/}; cp "$f" "pub/shots/$(echo "$rel" | sed 's#/shots/#-#; s#/#-#g')"
+          done
+          find art -type f \( -name 'console-*.log' -o -name 'collector-*.log' -o -name 'monkey-*.log' -o -name 'build*.log' -o -name 'crashes.txt' -o -name 'pick-*.txt' -o -name 'devices.txt' -o -name 'layout.json' -o -name 'func-*.json' \) | while read f; do
+            rel=${f#art/}; tail -n 400 "$f" > "pub/logs/$(echo "$rel" | sed 's#/#-#g')"
+          done
+          cd pub
+          git init -q && git checkout -q -b ios-reports
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add -A && git commit -q -m "Отчёт iOS Tests, запуск ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ios-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-report
+          path: REPORT-ios.md

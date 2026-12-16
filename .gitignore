@@ -1,4 +1,7 @@
+www/
 node_modules/
-.DS_Store
-*.zip
-_b64/
+android/
+ios/
+assets/
+e2e-out*/
+out/

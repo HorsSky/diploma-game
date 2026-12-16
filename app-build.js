@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Упаковка игры в приложение (Capacitor).
- *   node app-build.js www      — копирует файлы игры (всё, что подключено в index.html) в папку www/
+ *   node app-build.js www [--e2e] — копирует файлы игры (всё, что подключено в index.html) в папку www/
  *   node app-build.js assets   — готовит assets/ из app-icon-*.png и app-splash*.png (для @capacitor/assets)
  *   node app-build.js patch    — правит созданные проекты android/ и ios/ (настройки, которых нет в capacitor.config.json)
  * Обычный порядок (его же делает GitHub Actions): npm ci → www → cap add → assets → patch → cap sync → сборка.
@@ -35,6 +35,15 @@ function www() {
     fs.copyFileSync(src, path.join(out, f));
   });
   console.log('www: скопировано файлов — ' + files.size);
+  // тестовая сборка: подключаем самопроверку внутри приложения (только для симулятора, в магазин не попадает)
+  if (process.argv.includes('--e2e')) {
+    ['layout-probe.js', 'e2e-inapp.js'].forEach((f) => fs.copyFileSync(path.join(root, f), path.join(out, f)));
+    const idx = path.join(out, 'index.html');
+    let h = fs.readFileSync(idx, 'utf8');
+    h = h.replace('</body>', '<script src="layout-probe.js"></script>\n<script src="e2e-inapp.js"></script>\n</body>');
+    fs.writeFileSync(idx, h);
+    console.log('www: добавлена самопроверка (--e2e)');
+  }
 }
 
 function assets() {
