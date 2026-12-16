@@ -51,6 +51,7 @@
   }
 
   async function stage1() {
+    try { localStorage.removeItem('e2e-done'); } catch (e) {}
     var info = {
       ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, touchPoints: navigator.maxTouchPoints,
       platform: (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform()) || 'web',
@@ -95,7 +96,7 @@
     // меню и конец дня
     click('[data-act="menu"]'); await wait(450);
     var pm = probeChecks('N08', 'menu');
-    ok('N08', 'окно меню: раскладка без ошибок', pm.fails.length === 0 && (!pm.r.sheet || pm.r.sheet.inside), pm.fails.join('; '));
+    ok('N08', 'окно меню: раскладка без ошибок', pm.fails.length === 0 && (!pm.r.sheet || pm.r.sheet.inside), pm.fails.join('; ') + ' окно: ' + JSON.stringify(pm.r.sheet));
     var last = [].slice.call(document.querySelectorAll('.sheet .btn')).pop(); if (last) last.click(); await wait(300);
     // энергия 0 → конец дня → отчёт → новый день
     G().store.importCode(G().util.encode(G().logic.serialize(Object.assign({}, G().store.get(), { energy: 0 })))); await wait(300);
@@ -164,11 +165,28 @@
       state.res.map(function (r) { return (r.ok ? '✓ ' : '✗ ') + r.id + ' ' + r.name + (r.ok ? '' : ' — ' + r.info); }).join('\n') +
       '\n\nMonkey: ' + (state.monkey ? state.monkey.events + ' событий, ' + state.monkey.secs + ' с' : '—');
     document.body.appendChild(d);
+    try { localStorage.setItem('e2e-done', '1'); } catch (e) {}
     emit({ t: 'done' });
     console.log('E2E|DONE|' + JSON.stringify({ pass: pass, fail: fail }));
   }
 
+  // повторный запуск после прогона: без проверок, только замер шапки и безопасной зоны, чтобы снять экран самой игры
+  function mini() {
+    var tries = 0;
+    (function tick() {
+      if (window.Game && G().store && window.LayoutProbe && q('#app') && !q('#screen-game').hidden) {
+        setTimeout(function () {
+          var r = window.LayoutProbe.run(), hud = q('#hud'), btn = q('#hud .iconbtn');
+          var hb = hud && hud.getBoundingClientRect(), bb = btn && btn.getBoundingClientRect();
+          emit({ t: 'mini', safe: r.safe, vw: r.vw, vh: r.vh, hud: hb && [Math.round(hb.top), Math.round(hb.bottom)], hudPadTop: hud && getComputedStyle(hud).paddingTop, btnTop: bb && Math.round(bb.top), column: r.column });
+          console.log('E2E|MINI');
+        }, 2500);
+      } else if (++tries < 40) setTimeout(tick, 250);
+    })();
+  }
+
   function boot() {
+    try { if (localStorage.getItem('e2e-done') === '1') { mini(); return; } } catch (e) {}
     var tries = 0;
     (function tick() {
       if (window.Game && G().store && window.LayoutProbe && q('#app') && (!q('#screen-create').hidden || !q('#screen-game').hidden)) {

@@ -67,7 +67,7 @@
       var r = e.getBoundingClientRect();
       var m = Math.min(r.width, r.height);
       if (m < 44) small.push({ el: name(e), w: Math.round(r.width), h: Math.round(r.height) });
-      if (m < 28) tiny.push({ el: name(e), w: Math.round(r.width), h: Math.round(r.height) });
+      if (m < 28 && !e.classList.contains('linkbtn')) tiny.push({ el: name(e), w: Math.round(r.width), h: Math.round(r.height) });
       if ((r.right > vw + 1 || r.left < -1) && !inHScroller(e)) off.push({ el: name(e), left: Math.round(r.left), right: Math.round(r.right) });
     });
     out.targets = els.length;

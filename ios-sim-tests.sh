@@ -38,7 +38,14 @@ run_harness() {
   sleep 4; xcrun simctl io "$udid" screenshot "$OUT/shots/$kind-harness-final.png" >/dev/null 2>&1
   xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep -i "$BUNDLE\|UIKitApplication" > "$OUT/alive-$kind.txt"
   echo "ждали: ${waited} с"
-  kill $LPID $CPID 2>/dev/null
+  kill $LPID 2>/dev/null
+  xcrun simctl terminate "$udid" $BUNDLE >/dev/null 2>&1
+  # второй запуск: игра без плашки результатов — замер шапки/безопасной зоны и снимок самого экрана игры
+  xcrun simctl launch --console "$udid" $BUNDLE > "$OUT/console2-$kind.log" 2>&1 & local LPID2=$!
+  local w2=0
+  while [ $w2 -lt 60 ]; do sleep 3; w2=$((w2+3)); grep -q 'E2E|MINI' "$OUT/console2-$kind.log" 2>/dev/null && break; done
+  sleep 2; xcrun simctl io "$udid" screenshot "$OUT/shots/$kind-game.png" >/dev/null 2>&1
+  kill $LPID2 $CPID 2>/dev/null
   xcrun simctl terminate "$udid" $BUNDLE >/dev/null 2>&1
   xcrun simctl shutdown "$udid" >/dev/null 2>&1
 }

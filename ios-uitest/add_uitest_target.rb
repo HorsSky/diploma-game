@@ -11,6 +11,7 @@ ui.add_file_references([ref])
 ui.add_dependency(app)
 ui.build_configurations.each do |c|
   s = c.build_settings
+  s['PRODUCT_NAME'] = '$(TARGET_NAME)'
   s['TEST_TARGET_NAME'] = 'App'
   s['PRODUCT_BUNDLE_IDENTIFIER'] = 'horsky.d2m.uitests'
   s['GENERATE_INFOPLIST_FILE'] = 'YES'

@@ -99,6 +99,9 @@ if (!simDir) {
       if (!summary) { P('- ⚠️ Итоговая строка не пришла: прогон мог оборваться до конца.'); warnings.push(title + ': самопроверка не завершилась'); }
       notes.slice(-1).forEach((n) => P('- ' + n));
     }
+    // повторный запуск: шапка и безопасная зона у самой игры
+    const m2 = read(path.join(sd, 'console2-' + k + '.log')).split('\n').filter((l) => /E2E\|\{"t":"mini"/.test(l)).pop();
+    if (m2) { try { const o = JSON.parse(m2.slice(m2.indexOf('E2E|') + 4)); P('- Игра после запуска: безопасная зона сверху ' + o.safe.top + ' pt, снизу ' + o.safe.bottom + ' pt; шапка ' + (o.hud ? o.hud[0] + '…' + o.hud[1] : '—') + ', отступ шапки сверху ' + o.hudPadTop + ', первая кнопка шапки на ' + o.btnTop + ' pt от верха. Снимок: shots/ios-sim-' + k + '-game.png'); } catch (e) { /* нет данных */ } }
     // нативный Monkey
     const ml = read(path.join(sd, 'monkey-' + k + '.log'));
     const done = (ml.match(/MONKEY\|done\|([^\n\r]*)/) || [])[1];

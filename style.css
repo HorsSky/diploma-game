@@ -649,7 +649,7 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 /* Рейтинг игроков */
 .lb-card .subtabs { margin: 6px 0 4px; }
 .lb-card .btn.small { margin-top: 4px; }
-.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--money-deep); text-decoration: underline; cursor: pointer; }
+.linkbtn { background: none; border: 0; padding: 8px 2px; margin: -8px -2px; font: inherit; font-weight: 700; color: var(--money-deep); text-decoration: underline; cursor: pointer; }
 
 .flagbtn { flex: none; width: 32px; height: 32px; margin-right: -6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; opacity: 0.55; }
 .flagbtn:active { background: var(--bg); opacity: 1; }

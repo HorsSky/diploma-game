@@ -128,7 +128,7 @@ jobs:
           find art -type f \( -name '*.jpg' -o -name '*.png' \) | while read f; do
             rel=${f#art/}; cp "$f" "pub/shots/$(echo "$rel" | sed 's#/shots/#-#; s#/#-#g')"
           done
-          find art -type f \( -name 'console-*.log' -o -name 'collector-*.log' -o -name 'monkey-*.log' -o -name 'build*.log' -o -name 'crashes.txt' -o -name 'pick-*.txt' -o -name 'devices.txt' -o -name 'layout.json' -o -name 'func-*.json' \) | while read f; do
+          find art -type f \( -name 'console*-*.log' -o -name 'collector-*.log' -o -name 'monkey-*.log' -o -name 'build*.log' -o -name 'crashes.txt' -o -name 'pick-*.txt' -o -name 'devices.txt' -o -name 'layout.json' -o -name 'func-*.json' \) | while read f; do
             rel=${f#art/}; tail -n 400 "$f" > "pub/logs/$(echo "$rel" | sed 's#/#-#g')"
           done
           cd pub
