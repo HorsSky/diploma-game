@@ -8,6 +8,8 @@ name: iOS
 # чтобы после подключения ключей Apple не загружать новую сборку в TestFlight каждый час.
 on:
   workflow_dispatch:
+  push:
+    branches: ['run-ios-build']
 concurrency:
   group: ios-build
   cancel-in-progress: false
@@ -62,8 +64,9 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             MARKETING_VERSION=1.0.0 CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            "${AUTH[@]}" archive
+            archive
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" "${AUTH[@]}"
       - name: Остановить почасовой автозапуск после успешной сборки
