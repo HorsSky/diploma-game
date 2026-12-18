@@ -19,7 +19,7 @@ permissions:
 jobs:
   build:
     timeout-minutes: 60
-    runs-on: macos-26
+    runs-on: macos-15
     env:
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
