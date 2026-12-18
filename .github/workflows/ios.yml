@@ -19,7 +19,7 @@ permissions:
 jobs:
   build:
     timeout-minutes: 60
-    runs-on: macos-15-intel
+    runs-on: macos-26
     env:
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -27,6 +27,12 @@ jobs:
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 26 (Apple принимает в App Store только сборки с SDK iOS 26 и новее)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Выбран $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
       - uses: actions/setup-node@v4
         with:
           node-version: 22
