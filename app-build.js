@@ -98,7 +98,7 @@ function patch() {
   if (fs.existsSync(gradle)) {
     let s = read(gradle);
     const vc = process.env.APP_VERSION_CODE || '1';
-    const vn = process.env.APP_VERSION_NAME || '1.0.1';
+    const vn = process.env.APP_VERSION_NAME || '1.0.2';
     s = s.replace(/versionCode\s+\d+/, 'versionCode ' + vc).replace(/versionName\s+"[^"]*"/, 'versionName "' + vn + '"');
     // подпись релиза, если ключ задан переменными окружения (GitHub Actions)
     if (process.env.ANDROID_KEYSTORE_FILE && s.indexOf('signingConfigs') < 0) {

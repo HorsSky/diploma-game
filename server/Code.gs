@@ -3,7 +3,8 @@
  * GET ?action=top[&id=...]   -> топ по капиталу и топ по скорости до миллиона
  * GET ?action=submit&id&name&net&day&m1&sec&ses  -> записать результат и время игрока
  * GET ?action=report&id&ref  -> жалоба на ник (ref из списка)
- * GET ?action=remove&id      -> удалить запись игрока (скрытых модератором не трогает)
+ * GET ?action=remove&id      -> удалить запись игрока (скрытых модератором не трогает) и его события
+ * GET ?action=event&id&ev&day&net&plat&ver&lang -> анонимное событие воронки (лист events, сводка funnel)
  *
  * Лист players: id, name, net, day, m1, updated, hidden, sec, time, sessions, first, reports, flag, ref.
  *  - hidden = TRUE скрывает игрока и держит запись, даже если он нажмёт «Не участвовать».
@@ -18,7 +19,10 @@ var TOP_N = 50;
 var MILLION = 100000000; // €1 млн в центах
 var REPORT_HIDE = 3;     // столько разных игроков должны пожаловаться, чтобы ник скрылся
 var REPORT_DAILY = 5;    // жалоб в сутки от одного игрока
-var HEAD_V = '2';
+var HEAD_V = '3';
+var EV_HEAD = ['time', 'ref', 'event', 'day', 'net', 'plat', 'ver', 'lang'];
+var EV_MAX = 200000;     // строк в листе events
+var EV_OK = /^(start|d(1|2|3|5|7|14|30)|day_(10|30|100|365|1000)|net_(10k|100k|1m|10m|100m|1b)|review_prompt)$/;
 
 // <namefilter>
 var NF_LAT = { 'а': 'a', 'е': 'e', 'ё': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'к': 'k', 'в': 'b', 'н': 'h', 'м': 'm', 'т': 't', 'і': 'i', '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i', '|': 'i' };
@@ -119,7 +123,9 @@ function migrate_(ss, sh) {
   sh.getRange('F:F').setNumberFormat('dd.MM.yyyy HH:mm');
   sh.getRange('K:K').setNumberFormat('dd.MM.yyyy HH:mm');
   reportsSheet_(ss);
+  eventsSheet_(ss);
   statsSheet_(ss);
+  funnelSheet_(ss);
   props_().setProperty('HEAD_V', HEAD_V);
 }
 
@@ -176,9 +182,109 @@ function statsSheet_(ss) {
   return st;
 }
 
+function eventsSheet_(ss) {
+  ss = ss || SpreadsheetApp.openById(props_().getProperty('SSID'));
+  var es = ss.getSheetByName('events');
+  if (!es) {
+    es = ss.insertSheet('events');
+    es.getRange(1, 1, 1, EV_HEAD.length).setValues([EV_HEAD]);
+    es.setFrozenRows(1);
+    es.getRange('A:A').setNumberFormat('dd.MM.yyyy HH:mm');
+  }
+  return es;
+}
+
+// Воронка и удержание: считается формулами по листам events и players
+function funnelSheet_(ss) {
+  var fs = ss.getSheetByName('funnel') || ss.insertSheet('funnel');
+  var E = 'events!';
+  var cnt = function (ev) { return 'COUNTIF(' + E + 'C2:C,"' + ev + '")'; };
+  var pct = function (ev) { return '=IFERROR(ROUND(' + cnt(ev) + '/' + cnt('start') + '*100,1),"")'; };
+  var rows = [
+    ['Событие', 'Игроков', '% от установок (start)'],
+    ['Установили (первый запуск)', '=' + cnt('start'), ''],
+    ['Вернулись на 1-й день (D1)', '=' + cnt('d1'), pct('d1')],
+    ['Вернулись на 2-й день (D2)', '=' + cnt('d2'), pct('d2')],
+    ['Вернулись на 3-й день (D3)', '=' + cnt('d3'), pct('d3')],
+    ['Вернулись на 5-й день (D5)', '=' + cnt('d5'), pct('d5')],
+    ['Вернулись на 7-й день (D7)', '=' + cnt('d7'), pct('d7')],
+    ['Вернулись на 14-й день (D14)', '=' + cnt('d14'), pct('d14')],
+    ['Вернулись на 30-й день (D30)', '=' + cnt('d30'), pct('d30')],
+    ['Дошли до игрового дня 10', '=' + cnt('day_10'), pct('day_10')],
+    ['Дошли до игрового дня 30', '=' + cnt('day_30'), pct('day_30')],
+    ['Дошли до игрового дня 100', '=' + cnt('day_100'), pct('day_100')],
+    ['Дошли до игрового дня 365', '=' + cnt('day_365'), pct('day_365')],
+    ['Дошли до игрового дня 1000', '=' + cnt('day_1000'), pct('day_1000')],
+    ['Капитал €10 тыс.', '=' + cnt('net_10k'), pct('net_10k')],
+    ['Капитал €100 тыс.', '=' + cnt('net_100k'), pct('net_100k')],
+    ['Капитал €1 млн', '=' + cnt('net_1m'), pct('net_1m')],
+    ['Капитал €10 млн', '=' + cnt('net_10m'), pct('net_10m')],
+    ['Капитал €100 млн', '=' + cnt('net_100m'), pct('net_100m')],
+    ['Капитал €1 млрд', '=' + cnt('net_1b'), pct('net_1b')],
+    ['Показана просьба об оценке', '=' + cnt('review_prompt'), pct('review_prompt')]
+  ];
+  var semi = false;
+  for (var i = 0; i < rows.length; i++) {
+    fs.getRange(i + 1, 1).setValue(rows[i][0]);
+    if (i === 0) { fs.getRange(1, 2).setValue(rows[i][1]); fs.getRange(1, 3).setValue(rows[i][2]); continue; }
+    for (var c = 1; c <= 2; c++) {
+      var f = rows[i][c];
+      if (!f) continue;
+      var cell = fs.getRange(i + 1, c + 1);
+      cell.setFormula(semi ? f.replace(/,/g, ';') : f);
+      if (!semi) SpreadsheetApp.flush();
+      if (!semi && String(cell.getDisplayValue()).indexOf('#ERROR') === 0) {
+        semi = true;
+        cell.setFormula(f.replace(/,/g, ';'));
+      }
+    }
+  }
+  fs.getRange(1, 1, 1, 3).setFontWeight('bold');
+  fs.setColumnWidth(1, 300);
+  fs.setColumnWidth(2, 100);
+  fs.setColumnWidth(3, 180);
+  return fs;
+}
+
+// Анонимное событие воронки. Один раз на игрока и тип события (повтор из-за сети не пишется дважды)
+function event_(q) {
+  var id = String(q.id || '');
+  var ev = String(q.ev || '');
+  if (!/^[a-z0-9]{8,40}$/.test(id)) return { ok: false, error: 'id' };
+  if (!EV_OK.test(ev)) return { ok: false, error: 'event' };
+  var cache = CacheService.getScriptCache();
+  var kd = 'evd_' + id + '_' + ev;
+  if (cache.get(kd)) return { ok: true, ev: 1 };
+  var kr = 'evr_' + id;
+  var n = Number(cache.get(kr) || 0);
+  if (n >= 30) return { ok: false, error: 'rate' };
+  cache.put(kr, String(n + 1), 60);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    sheet_(); // при необходимости обновит структуру (листы events и funnel)
+    var es = eventsSheet_();
+    var ref = ref_(id);
+    var last = es.getLastRow();
+    if (last - 1 >= EV_MAX) return { ok: false, error: 'full' };
+    // защита от повторов после перезапуска кэша: ищем это событие этого игрока среди его строк
+    var hit = es.getRange('B2:B').createTextFinder(ref).matchEntireCell(true).findAll();
+    for (var i = 0; i < hit.length; i++) {
+      if (String(es.getRange(hit[i].getRow(), 3).getValue()) === ev) { cache.put(kd, '1', 21600); return { ok: true, ev: 1 }; }
+    }
+    var clip = function (v, m) { return String(v || '').replace(/[^A-Za-z0-9._\-]/g, '').slice(0, m); };
+    es.appendRow([new Date(), ref, ev, clamp_(q.day, 0, 5000), clamp_(q.net, 0, 1e15), clip(q.plat, 12), clip(q.ver, 12), clip(q.lang, 8)]);
+    cache.put(kd, '1', 21600);
+    return { ok: true, ev: 1 };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function setup() {
   var ss = sheet_().getParent();
   statsSheet_(ss); // пересоздаёт формулы на листе stats
+  funnelSheet_(ss); // и на листе funnel
   Logger.log(ss.getUrl());
 }
 
@@ -225,6 +331,7 @@ function doGet(e) {
     if (q.action === 'submit') return json_(submit_(q));
     if (q.action === 'report') return json_(report_(q));
     if (q.action === 'remove') return json_(remove_(q));
+    if (q.action === 'event') return json_(event_(q));
     return json_(top_(q));
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -368,6 +475,11 @@ function remove_(q) {
       // скрытую модератором запись не удаляем: иначе «Не участвовать» и «Участвовать» снимали бы скрытие
       if (rows[i].id === id) { if (!rows[i].hidden) sh.deleteRow(rows[i].row); break; }
     }
+    // события воронки этого игрока тоже удаляются («Не участвовать» = и рейтинг, и аналитика)
+    var es = eventsSheet_();
+    var ref = ref_(id);
+    var found = es.getRange('B2:B').createTextFinder(ref).matchEntireCell(true).findAll();
+    for (var k = found.length - 1; k >= 0; k--) es.deleteRow(found[k].getRow());
     CacheService.getScriptCache().remove('top2');
     return { ok: true };
   } finally {

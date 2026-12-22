@@ -1410,4 +1410,94 @@ t('цели: темп экономики: награды не ломают ба�
   assert.ok(b <= a * 1.35 + 200000, 'награды ускоряют рост не больше чем на треть: ' + a + ' → ' + b);
 }));
 
+// --- Аналитика и просьба об оценке (lb.js) ---
+const lbSetup = (opts) => {
+  opts = opts || {};
+  const calls = [];
+  const store = {};
+  const reviews = [];
+  const fakeRoot = {
+    Game: G, setTimeout: (f) => { fakeRoot.__later = fakeRoot.__later || []; fakeRoot.__later.push(f); return 0; }, clearTimeout() {}, setInterval() {},
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
+    crypto: undefined, AbortController: undefined,
+    fetch: (url) => { calls.push(url); return Promise.resolve({ json: () => Promise.resolve(opts.oldServer ? { ok: true, top: [] } : { ok: true, ev: 1 }) }); },
+    Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { InAppReview: { requestReview: () => { reviews.push(1); return Promise.resolve(); } } } },
+  };
+  if (opts.preset) store['zero-to-oligarch.lb'] = JSON.stringify(opts.preset);
+  const c2 = vm.createContext(Object.assign({ console, Math, JSON, String, Number, Object, Array, Date, Promise, encodeURIComponent }, {}));
+  c2.window = undefined;
+  c2.setTimeout = fakeRoot.setTimeout; c2.clearTimeout = () => {}; c2.setInterval = () => 0;
+  c2.globalThis = fakeRoot;
+  const code = fs.readFileSync(path.join(__dirname, '..', 'lb.js'), 'utf8').replace("typeof window !== 'undefined' ? window : globalThis", '__root');
+  c2.__root = fakeRoot;
+  vm.runInContext(code, c2, { filename: 'lb.js' });
+  return { calls, store, reviews, lb: G.lb, root: fakeRoot };
+};
+const evNames = (calls) => calls.map((u) => (/[?&]ev=([^&]+)/.exec(u) || [])[1]).filter(Boolean);
+const flush = () => new Promise((r) => setImmediate(r));
+
+t('аналитика: новый игрок шлёт start, а повторный трек то же событие не дублирует', () => {
+  const k = lbSetup();
+  C.leaderboard.hosts = undefined;
+  const s = fresh();
+  k.lb.track(s);
+  return flush().then(() => {
+    assert.deepStrictEqual(evNames(k.calls), ['start']);
+    k.lb.track(s);
+    return flush();
+  }).then(() => assert.strictEqual(evNames(k.calls).length, 1, 'start не повторяется'));
+});
+
+t('аналитика: этапы по капиталу и игровым дням уходят по одному разу', () => {
+  const k = lbSetup({ preset: { id: 'abcdefgh12345678', on: true, first: Date.now(), ev: { start: 1 }, legacy: false } });
+  const s = Object.assign({}, fresh(), { day: 40, cash: C.currency ? 0 : 0 });
+  s.cash = 250000 * 100; // €250 000
+  k.lb.track(s);
+  return flush().then(() => {
+    const n = evNames(k.calls).sort();
+    assert.deepStrictEqual(n, ['day_10', 'day_30', 'net_100k', 'net_10k']);
+  });
+});
+
+t('аналитика: игроки из прежних версий не шлют start', () => {
+  const k = lbSetup({ preset: { id: 'abcdefgh12345678', on: true, sent: 500, net: 100, first: 0 } });
+  k.lb.track(fresh());
+  return flush().then(() => assert.ok(evNames(k.calls).indexOf('start') < 0));
+});
+
+t('аналитика: при отказе от участия события не уходят', () => {
+  const k = lbSetup({ preset: { id: 'abcdefgh12345678', on: false, first: Date.now(), ev: {} } });
+  k.lb.track(fresh());
+  return flush().then(() => assert.strictEqual(k.calls.length, 0));
+});
+
+t('аналитика: старый сервер (без ev) не считается отправкой, событие повторится', () => {
+  const k = lbSetup({ oldServer: true });
+  const s = fresh();
+  k.lb.track(s);
+  return flush().then(() => {
+    k.lb.track(s);
+    return flush();
+  }).then(() => assert.strictEqual(evNames(k.calls).length, 2, 'событие не помечено отправленным'));
+});
+
+t('оценка: показывается один раз при капитале ≥ €100 000, только в приложении', () => {
+  const k = lbSetup();
+  const low = fresh();
+  k.lb.maybeReview(low);
+  (k.root.__later || []).forEach((f) => f());
+  assert.strictEqual(k.reviews.length, 0, 'ниже порога окно не показывается');
+  const rich = fresh();
+  rich.cash = 120000 * 100;
+  k.lb.maybeReview(rich);
+  k.lb.maybeReview(rich);
+  (k.root.__later || []).forEach((f) => f());
+  assert.strictEqual(k.reviews.length, 1, 'ровно один раз');
+  const web = lbSetup();
+  web.root.Capacitor = undefined;
+  web.lb.maybeReview(rich);
+  (web.root.__later || []).forEach((f) => f());
+  assert.strictEqual(web.reviews.length, 0, 'в вебе окна нет');
+});
+
 console.log(`\n${passed} проверок прошло` + (process.exitCode ? ', есть ошибки' : ''));

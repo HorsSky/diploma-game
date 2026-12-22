@@ -80,7 +80,7 @@
         state = r.state;
         syncCurrency();
         scheduleSave();
-        if (name === 'endDay' && G.lb) G.lb.report(state); // рейтинг игроков: только лучший результат
+        if (name === 'endDay' && G.lb) { G.lb.report(state); G.lb.track(state); G.lb.maybeReview(state); } // рейтинг игроков: только лучший результат; аналитика; просьба об оценке
         G.ui.refresh();
       }
       return r;

@@ -1,6 +1,6 @@
 {
   "name": "diploma-game-app",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "От диплома до миллиона: упаковка игры в приложение (Capacitor)",
   "scripts": {
@@ -8,6 +8,7 @@
     "sync": "node app-build.js www && npx cap sync"
   },
   "dependencies": {
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.7.1",

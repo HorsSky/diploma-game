@@ -21,6 +21,20 @@
     title: G.t('От диплома до миллиона'),
     currency: '€',
 
+    version: '1.0.2',
+
+    // Аналитика: анонимные события воронки уходят на тот же сервер, что и рейтинг (только при включённом участии в рейтинге).
+    // nets: [имя, порог в центах]. returnDays: на какой календарный день после первого запуска считается возврат.
+    analytics: {
+      on: true,
+      returnDays: [1, 2, 3, 5, 7, 14, 30],
+      gameDays: [10, 30, 100, 365, 1000],
+      nets: [['10k', E(10000)], ['100k', E(100000)], ['1m', E(1000000)], ['10m', E(10000000)], ['100m', E(100000000)], ['1b', E(1000000000)]],
+    },
+
+    // Просьба об оценке в App Store: один раз, когда капитал игрока впервые достиг atNet (только в приложении)
+    review: { on: true, atNet: E(100000), delayMs: 2500 },
+
     // Рейтинг игроков через Google Таблицу (Apps Script, server/Code.gs). Пустой url выключает рейтинг игроков.
     leaderboard: {
       url: 'https://script.google.com/macros/s/AKfycbwJ3kDkmnKzEK0LOGUt6NMeaTILx-q6BPOyyS8UlhG_WTv75gkI-1lWRGLfqNeY47XDhg/exec',

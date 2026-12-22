@@ -26,13 +26,20 @@
   }
 
   // me: id игрока, согласие на участие, лучшее из отправленного (чтобы не слать лишнего)
-  let me = { id: '', on: true, net: 0, m1: 0, name: '', sec: 0, sent: 0, ses: 0 };
+  let me = { id: '', on: true, net: 0, m1: 0, name: '', sec: 0, sent: 0, ses: 0, first: 0, ev: {}, reviewed: false };
   try {
     const p = JSON.parse(lsGet(KEY) || 'null');
     if (p && typeof p === 'object') me = Object.assign(me, p);
   } catch (e) {}
   const persist = () => lsSet(KEY, JSON.stringify(me));
   if (!/^[a-z0-9]{8,40}$/.test(me.id)) { me.id = newId(); persist(); }
+  // Первый запуск: у игроков из прежних версий (уже есть результат) события «старт» не шлём, отсчёт возвратов идёт с сегодняшнего дня
+  if (!me.first) {
+    me.first = Date.now();
+    me.legacy = me.sent > 0 || me.net > 0;
+    persist();
+  }
+  if (!me.ev || typeof me.ev !== 'object') me.ev = {};
 
   let status = 'idle'; // idle | loading | ok | error
   let data = null;
@@ -72,9 +79,18 @@
   }
   if (me.on) { me.ses = (me.ses || 0) + 1; persist(); }
 
+  // Событие при запуске игры (возврат на 1-й, 3-й, 7-й... день, если игрок открыл игру, не дожидаясь конца дня)
+  if (root.setTimeout) setTimeout(() => { try { if (G.store && G.store.get && G.lb) { const st = G.store.get(); if (st && st.player && st.player.name) G.lb.track(st); } } catch (e) {} }, 4000);
+
   function refreshUi() {
     if (G.ui && G.ui.currentTab && G.ui.currentTab() === 'stats') G.ui.refresh();
   }
+
+  const pending = {};
+  const platform = () => {
+    const cap = root.Capacitor;
+    try { return cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : 'web'; } catch (e) { return 'web'; }
+  };
 
   G.lb = {
     view: 'net', // net | fast | rich
@@ -140,6 +156,46 @@
       return call({ action: 'report', id: me.id, ref })
         .then((r) => (r && r.ok ? 'ok' : (r && r.error === 'limit' ? 'limit' : (r && r.error === 'member' ? 'member' : 'error'))))
         .catch(() => 'error');
+    },
+
+    // Аналитика: анонимные события воронки (старт, возвраты на 1/3/7/14/30-й день, дни и капитал игры). Только при включённом участии
+    // в рейтинге; ключ игрока тот же случайный id (на сервере хранится его необратимый хэш). Каждое событие шлётся один раз.
+    track(s, extra) {
+      if (!G.lb.enabled() || !me.on || !s) return;
+      const a = C().analytics;
+      if (!a || !a.on) return;
+      const out = [];
+      if (!me.legacy) out.push('start');
+      const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+      const diff = Math.round((dayStart(Date.now()) - dayStart(me.first)) / 86400000);
+      if (a.returnDays.indexOf(diff) >= 0) out.push('d' + diff);
+      (a.gameDays || []).forEach((d) => { if (s.day >= d) out.push('day_' + d); });
+      const net = L.netWorth(s);
+      (a.nets || []).forEach((n) => { if (net >= n[1]) out.push('net_' + n[0]); });
+      if (extra) out.push(extra);
+      out.forEach((ev) => {
+        if (me.ev[ev] || pending[ev]) return;
+        pending[ev] = true;
+        call({ action: 'event', id: me.id, ev, day: s.day || 0, net: Math.max(0, Math.round(net)), plat: platform(), ver: C().version || '', lang: typeof G.lang === 'string' ? G.lang : '' })
+          .then((r) => { if (r && r.ok && r.ev === 1) { me.ev[ev] = 1; persist(); } })
+          .catch(() => {})
+          .then(() => { delete pending[ev]; });
+      });
+    },
+
+    // Просьба об оценке: один раз, когда капитал впервые достиг порога. Только в приложении из магазина; системное окно Apple
+    // само решает, показывать ли его (не чаще трёх раз в год), игроку это не мешает.
+    maybeReview(s) {
+      const r = C().review;
+      if (!r || !r.on || me.reviewed || !s) return;
+      const cap = root.Capacitor;
+      if (!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform())) return;
+      if (!(L.netWorth(s) >= r.atNet)) return;
+      const plug = cap.Plugins && cap.Plugins.InAppReview;
+      if (!plug || typeof plug.requestReview !== 'function') return;
+      me.reviewed = true;
+      persist();
+      setTimeout(() => { try { plug.requestReview().catch(() => {}); } catch (e) {} G.lb.track(s, 'review_prompt'); }, r.delayMs || 2500);
     },
 
     // Согласие на участие: при отказе запись игрока удаляется из таблицы
