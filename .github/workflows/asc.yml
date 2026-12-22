@@ -1,0 +1,28 @@
+# Управление версией в App Store Connect: статус, подготовка версии, отправка на проверку.
+# Запускается пушем в ветку run-asc (или вручную: Actions → «App Store Connect» → Run workflow).
+# Что делать, задаёт файл release/asc.json из той же ветки (поле mode: status | prepare | submit).
+# По умолчанию mode = status: только чтение, ничего не меняется. Используются те же секреты, что и для сборки iOS.
+name: App Store Connect
+on:
+  workflow_dispatch:
+  push:
+    branches: ['run-asc']
+concurrency:
+  group: asc
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/asc.js

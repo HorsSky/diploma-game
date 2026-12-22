@@ -1,0 +1,11 @@
+{
+  "mode": "status",
+  "bundleId": "horsky.d2m",
+  "version": "1.0.1",
+  "build": "",
+  "confirmSubmit": "",
+  "whatsNew": {
+    "ru": "Версия 1.0.1\n• Улучшен вид на iPad: шире колонка, крупнее кнопки.\n• Массовая покупка недвижимости и бизнеса: кнопки ×5, ×10, ×50 и «Все» открываются по мере развития навыков.\n• Новый раздел «Благотворительность»: проекты дают постоянные бонусы к доходу.\n• Новый бизнес «Сеть отелей».",
+    "en-US": "Version 1.0.1\n• Improved layout on iPad: wider column and larger buttons.\n• Bulk buying for real estate and businesses: ×5, ×10, ×50 and “All” buttons unlock as your skills grow.\n• New Charity section: projects give permanent income bonuses.\n• New business: Hotel chain."
+  }
+}
