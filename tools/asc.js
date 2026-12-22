@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Управление версией в App Store Connect через официальный API (без зависимостей).
 // Читает release/asc.json. Режимы (поле "mode"):
-//   primary — сменить основной язык приложения на cfg.primaryLocale (больше ничего не меняет)
 //   status  — только чтение: показать версии, состояние проверки, сборки (по умолчанию, ничего не меняет)
 //   prepare — создать/найти версию, заполнить «Что нового», привязать сборку (в проверку НЕ отправляет)
 //   submit  — то же, что prepare, и затем отправить версию на проверку Apple
@@ -280,18 +279,6 @@ async function submit(app, v) {
       log('Основной язык изменён на ' + cfg.primaryLocale);
     } else log('Уже установлен, ничего не меняю');
     return status(await findApp(cfg.bundleId || 'horsky.d2m'));
-  }
-  if (mode === 'primary') {
-    if (!cfg.primaryLocale) throw new Error('Не задан primaryLocale');
-    const now = app.attributes.primaryLocale;
-    log('Основной язык сейчас: ' + now);
-    if (now !== cfg.primaryLocale) {
-      await api('PATCH', '/v1/apps/' + app.id, { data: { type: 'apps', id: app.id, attributes: { primaryLocale: cfg.primaryLocale } } });
-      log('Основной язык изменён на ' + cfg.primaryLocale);
-    } else log('Уже установлен, менять не нужно');
-    const after = await get('/v1/apps/' + app.id);
-    log('Основной язык после: ' + after.data.attributes.primaryLocale);
-    return;
   }
   if (mode === 'status') return status(app);
   const v = await prepare(app, cfg);
