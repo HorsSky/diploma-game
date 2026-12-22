@@ -326,11 +326,60 @@
     });
   }
 
+  // ---------- Массовая покупка: кнопки ×5, ×10, ×50 и «Все (N)» ----------
+  // Кнопки открываются уровнем навыка. В бизнесе число единиц ограничено maxCount, поэтому одинаковые кнопки не повторяются.
+  function bulkRow(s, kind, d) {
+    const steps = L.bulkSteps(s, kind).filter((x) => x.open);
+    if (!steps.length) return '';
+    const biz = kind === 'biz';
+    const mx = biz ? L.bizMax(s, d.id) : { n: L.estateMax(s, d.id) };
+    const cap = biz ? mx.room : Infinity; // сколько вообще ещё можно открыть
+    const out = [];
+    let last = 0;
+    for (const x of steps) {
+      if (x.n === 'all') {
+        if (mx.n >= 1 && mx.n > last) out.push('<button class="chip-btn primary" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="all">' + G.t('Все') + ' · ' + mx.n + '</button>');
+        continue;
+      }
+      const q = Math.min(x.n, cap);
+      if (q < 1 || q <= last) continue;
+      last = q;
+      const afford = biz ? mx.n >= q : mx.n >= q;
+      out.push('<button class="chip-btn' + (afford ? '' : ' dim') + '" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="' + q + '">×' + q + '</button>');
+    }
+    return out.length ? '<div class="quick bulk">' + out.join('') + '</div>' : '';
+  }
+  // Подсказка о том, какой уровень навыка открывает следующие кнопки
+  function bulkHint(s, kind) {
+    const st = L.bulkSteps(s, kind);
+    if (!st.some((x) => !x.open)) return '';
+    const sk = skillName(L.bulkSkill(kind));
+    const list = st.map((x) => G.tf('{b}: уровень {n}', { b: x.n === 'all' ? G.t('Все') : '×' + x.n, n: x.lvl })).join(', ');
+    return '<section class="card"><p class="hint">' + esc(G.tf('Массовая покупка открывается навыком «{s}»: {l}.', { s: sk, l: list })) + '</p></section>';
+  }
+  const bulkBuy = (kind, el) => {
+    const s = store().get();
+    const id = el.dataset.id;
+    const biz = kind === 'biz';
+    const d = biz ? L.bizDef(id) : L.estateDef(id);
+    const cap = biz ? Math.max(0, M().business.maxCount - L.bizCount(s, id)) : Infinity;
+    const steps = L.bulkSteps(s, kind).filter((x) => x.open);
+    const want = el.dataset.n;
+    const open = want === 'all' ? steps.some((x) => x.n === 'all') : steps.some((x) => x.n !== 'all' && Math.min(x.n, cap) >= Number(want));
+    if (!open || !L.reqsOk(s, d.req)) { noCash({ reason: 'reqs' }); return; }
+    const qty = want === 'all' ? (biz ? L.bizMax(s, id).n : L.estateMax(s, id)) : Number(want);
+    if (!(qty >= 1)) { noCash({ reason: 'no-cash', price: biz ? L.bizBuyPrice(s, id) : L.estateValue(s, id) }); return; }
+    const r = store().dispatch(biz ? 'buyBizMany' : 'buyEstateMany', id, qty);
+    if (!r.ok) { noCash(r); return; }
+    G.audio.play('coin'); kit.confetti(24);
+    toast((biz ? G.t('Открыто: ') : G.t('Куплено: ')) + d.name + ' × ' + r.count + ' · ' + big(r.price));
+  };
+
   // ---------- Недвижимость ----------
   function estateMarkup(s) {
     const idx = s.market.re.idx;
     const head =
-      G.t('<section class="card"><div class="eyebrow">Цены на недвижимость</div><div class="big num ') + (idx >= 1 ? 'pos' : 'neg') + '">' + pct(idx - 1) + G.t('</div><p class="hint">К началу игры. Цена и аренда колеблются, но в долгую недвижимость растёт. Продажа стоит ') + (L.sellFee(s) * 100).toFixed(1).replace(/\.0$/, '') + G.t('% комиссии.</p></section>');
+      G.t('<section class="card"><div class="eyebrow">Цены на недвижимость</div><div class="big num ') + (idx >= 1 ? 'pos' : 'neg') + '">' + pct(idx - 1) + G.t('</div><p class="hint">К началу игры. Цена и аренда колеблются, но в долгую недвижимость растёт. Продажа стоит ') + (L.sellFee(s) * 100).toFixed(1).replace(/\.0$/, '') + G.t('% комиссии.</p></section>') + bulkHint(s, 'estate');
     const list = M().estate.list
       .map((d) => {
         const ok = L.reqsOk(s, d.req);
@@ -341,7 +390,7 @@
         const sell = n ? '<button class="btn ghost small" type="button" data-act="sell-estate" data-id="' + d.id + G.t('">Продать за ') + big(L.estateSellPrice(s, d.id)) + '</button>' : '';
         return (
           '<article class="opt' + (n ? ' selected' : '') + (!ok && !n ? ' is-locked' : '') + '"><div class="opt-art">' + G.art.estate(d.id) + '</div>' +
-          '<div class="opt-main"><h3>' + esc(d.name) + (n ? ' <span class="badge">× ' + n + '</span>' : '') + '</h3><p>' + esc(d.blurb) + G.t('</p><div class="tags"><span class="tag">Аренда ') + big(rent) + G.t(' в день</span><span class="tag">Окупится за ') + Math.round(cost / rent) + G.t(' дн.</span></div></div><div class="opt-side two">') + buy + sell + '</div></article>'
+          '<div class="opt-main"><h3>' + esc(d.name) + (n ? ' <span class="badge">× ' + n + '</span>' : '') + '</h3><p>' + esc(d.blurb) + G.t('</p><div class="tags"><span class="tag">Аренда ') + big(rent) + G.t(' в день</span><span class="tag">Окупится за ') + Math.round(cost / rent) + G.t(' дн.</span></div></div><div class="opt-side two">') + buy + sell + (ok ? bulkRow(s, 'estate', d) : '') + '</div></article>'
         );
       })
       .join('');
@@ -365,13 +414,13 @@
         const sell = n ? '<button class="btn ghost small" type="button" data-act="sell-biz" data-id="' + d.id + G.t('">Продать за ') + big(L.bizSellPrice(s, d.id)) + '</button>' : '';
         return (
           '<article class="opt' + (n ? ' selected' : '') + (!ok && !n ? ' is-locked' : '') + '"><div class="opt-art">' + G.art.biz(d.id) + '</div>' +
-          '<div class="opt-main"><h3>' + esc(d.name) + (n ? ' <span class="badge">' + n + G.t(' из ') + b.maxCount + '</span>' : '') + '</h3><p>' + esc(d.blurb) + G.t('</p><div class="tags"><span class="tag pos">Прибыль ') + big(unit) + G.t(' в день</span><span class="tag">≈ ') + (unit / cost * 100).toFixed(2).replace(/0$/, '') + G.t('% в день</span></div></div><div class="opt-side two">') + buy + sell + '</div></article>'
+          '<div class="opt-main"><h3>' + esc(d.name) + (n ? ' <span class="badge">' + n + G.t(' из ') + b.maxCount + '</span>' : '') + '</h3><p>' + esc(d.blurb) + G.t('</p><div class="tags"><span class="tag pos">Прибыль ') + big(unit) + G.t(' в день</span><span class="tag">≈ ') + (unit / cost * 100).toFixed(2).replace(/0$/, '') + G.t('% в день</span></div></div><div class="opt-side two">') + buy + sell + (ok && !maxed ? bulkRow(s, 'biz', d) : '') + '</div></article>'
         );
       })
       .join('');
     return (
       G.t('<section class="card"><p class="muted">Бизнес приносит прибыль каждый вечер, даже когда ты спишь. Каждая следующая единица дороже на ') + Math.round((b.priceGrowth - 1) * 100) +
-      G.t('%, при продаже вернётся ') + Math.round(b.resale * 100) + G.t('% её цены. Прибыль колеблется, иногда день выходит в минус.</p></section>') + list
+      G.t('%, при продаже вернётся ') + Math.round(b.resale * 100) + G.t('% её цены. Прибыль колеблется, иногда день выходит в минус.</p></section>') + bulkHint(s, 'biz') + list
     );
   }
 
@@ -410,6 +459,8 @@
       });
     },
     'buy-biz': (el) => dealBiz(el.dataset.id),
+    'bulk-estate': (el) => bulkBuy('estate', el),
+    'bulk-biz': (el) => bulkBuy('biz', el),
     'sell-biz': (el) => {
       const s = store().get();
       const d = L.bizDef(el.dataset.id);

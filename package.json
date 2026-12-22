@@ -1,6 +1,6 @@
 {
   "name": "diploma-game-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "От диплома до миллиона: упаковка игры в приложение (Capacitor)",
   "scripts": {

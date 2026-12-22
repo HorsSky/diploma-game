@@ -5,7 +5,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const ctx = vm.createContext({ console, Math, JSON, String, Number, Object, Array, Date });
-for (const f of ['config.js', 'util.js', 'state.js', 'market.js', 'events.js', 'bank.js', 'rivals.js', 'goals.js']) {
+for (const f of ['i18n.js', 'config.js', 'util.js', 'state.js', 'market.js', 'events.js', 'bank.js', 'rivals.js', 'goals.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
 }
 const G = ctx.Game;
@@ -723,19 +723,35 @@ t('бизнес: прибыль растёт с Предпринимательс
   })();
 });
 
-t('лотерея: ожидаемый возврат ниже билета, выигрыш не создаёт денег из воздуха', () => {
-  const ev = C.market.lottery.prizes.reduce((a, p) => a + p.p * p.x, 0);
-  assert.ok(ev > 0.3 && ev < 0.8, 'EV ' + ev);
-  let s = fc({ cash: 1e9 });
-  const r = L.lottery(s, 1000);
-  assert.ok(r.ok);
-  assert.strictEqual(r.state.cash, 1e9 - r.cost + r.won);
-  assert.ok(r.won < r.cost, 'тысячи билетов всегда в минус');
-  assert.strictEqual(L.lottery(fc({ cash: 400 }), 1).reason, 'no-cash');
-  assert.strictEqual(L.lottery(s, 0).reason, 'qty');
-  const a = L.lottery(fc({ cash: 1e9 }), 50);
-  const b = L.lottery(fc({ cash: 1e9 }), 50);
-  assert.strictEqual(a.won, b.won);
+t('массовая покупка: кнопки открываются навыком, цена бизнеса растёт, лимит и нехватка денег', () => {
+  const none = L.bulkSteps(fc({}), 'estate');
+  assert.ok(none.every((x) => !x.open), 'на первом уровне всё закрыто');
+  const lv = (n) => L.bulkSteps(fc({ skills: { ...fresh().skills, trading: n, business: n } }), 'estate').filter((x) => x.open).length;
+  assert.deepStrictEqual([lv(2), lv(3), lv(4), lv(5), lv(6)], [0, 1, 2, 3, 4]);
+  // недвижимость: цена одинаковая, «Все» = целая часть cash / цена
+  let s = rich({ cash: 1e9 });
+  const one = L.estateValue(s, 'garage');
+  const r5 = L.buyEstateMany(s, 'garage', 5);
+  assert.ok(r5.ok && r5.count === 5 && r5.price === one * 5 && r5.state.cash === s.cash - one * 5);
+  assert.strictEqual(L.estateCount(r5.state, 'garage'), 5);
+  const mx = L.estateMax(s, 'garage');
+  assert.strictEqual(mx, Math.floor(s.cash / one));
+  const poor = { ...s, cash: one * 3 + 10 };
+  assert.strictEqual(L.estateMax(poor, 'garage'), 3);
+  const bad = L.buyEstateMany(poor, 'garage', 5);
+  assert.ok(!bad.ok && bad.reason === 'no-cash' && bad.state === poor && bad.price === one * 5);
+  assert.strictEqual(L.buyEstateMany(poor, 'garage', 0).reason, 'bad-qty');
+  // бизнес: каждая следующая дороже, всего не больше maxCount
+  const b = L.bizMax(s, 'kiosk');
+  assert.strictEqual(b.n, C.market.business.maxCount);
+  const rb = L.buyBizMany(s, 'kiosk', b.n);
+  assert.ok(rb.ok && rb.price === b.total && rb.state.cash === s.cash - b.total);
+  assert.strictEqual(L.bizCount(rb.state, 'kiosk'), C.market.business.maxCount);
+  assert.ok(!L.buyBizMany(rb.state, 'kiosk', 1).ok, 'сверх лимита нельзя');
+  const six = L.buyBizMany(s, 'kiosk', C.market.business.maxCount + 1);
+  assert.ok(!six.ok && six.state === s);
+  const part = { ...s, cash: L.bizBuyPrice(s, 'kiosk') + Math.round(L.bizBuyPrice(s, 'kiosk') * C.market.business.priceGrowth) + 5 };
+  assert.strictEqual(L.bizMax(part, 'kiosk').n, 2);
 });
 
 t('капитал: считает акции, машину, недвижимость и бизнес', () => {
@@ -930,7 +946,7 @@ t('деньги: баланс никогда не уходит в минус, ч
         else if (a === 8) r = L.buyCar(s, pick(C.market.cars).id);
         else if (a === 9) r = L.buyEstate(s, pick(C.market.estate.list).id);
         else if (a === 10) r = L.buyBiz(s, pick(C.market.business.list).id);
-        else if (a === 11) r = L.lottery(s, 1 + Math.floor(rnd() * 10));
+        else if (a === 11) r = rnd() < 0.5 ? L.buyEstateMany(s, pick(C.market.estate.list).id, 1 + Math.floor(rnd() * 8)) : L.buyBizMany(s, pick(C.market.business.list).id, 1 + Math.floor(rnd() * 5));
         else if (a === 12) r = s.choice ? L.resolveChoice(s, Math.floor(rnd() * 3)) : null;
         else r = L.sellBiz ? L.sellBiz(s, pick(C.market.business.list).id) : null;
         if (r && r.ok && r.state) s = r.state;

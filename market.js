@@ -191,6 +191,52 @@
     return { ok: true, state: next, item: d, price };
   };
 
+  // ---------- Массовая покупка ----------
+  // Какие кнопки ×N уже открыты навыком. kind: 'estate' | 'biz'. Возвращает [{ n: 5 | 10 | 50 | 'all', lvl, open }]
+  L.bulkSteps = function (s, kind) {
+    const b = M().bulk;
+    const have = lvl(s, kind === 'estate' ? b.estateSkill : b.bizSkill);
+    return b.steps.map((x) => ({ n: x.n, lvl: x.lvl, open: have >= x.lvl }));
+  };
+  L.bulkSkill = (kind) => (kind === 'estate' ? M().bulk.estateSkill : M().bulk.bizSkill);
+  // Сколько объектов можно купить на все деньги
+  L.estateMax = (s, id) => Math.max(0, Math.floor(s.cash / L.estateValue(s, id)));
+  // Сколько единиц бизнеса можно купить сейчас (цена растёт с каждой, всего не больше maxCount) и сколько это стоит
+  L.bizMax = function (s, id) {
+    const room = Math.max(0, M().business.maxCount - L.bizCount(s, id));
+    let cash = s.cash;
+    let n = 0;
+    let total = 0;
+    while (n < room) {
+      const p = bizUnitPrice(L.bizDef(id), L.bizCount(s, id) + n);
+      if (cash < p) break;
+      cash -= p; total += p; n++;
+    }
+    return { n, total, room };
+  };
+  L.buyEstateMany = function (s, id, qty) {
+    qty = Math.floor(qty);
+    if (!(qty >= 1)) return { ok: false, reason: 'bad-qty', state: s };
+    let cur = s, total = 0;
+    for (let i = 0; i < qty; i++) {
+      const r = L.buyEstate(cur, id);
+      if (!r.ok) return { ok: false, reason: r.reason, state: s, price: total + (r.price || 0) + L.estateValue(s, id) * (qty - i - 1) };
+      cur = r.state; total += r.price;
+    }
+    return { ok: true, state: cur, item: L.estateDef(id), count: qty, price: total };
+  };
+  L.buyBizMany = function (s, id, qty) {
+    qty = Math.floor(qty);
+    if (!(qty >= 1)) return { ok: false, reason: 'bad-qty', state: s };
+    let cur = s, total = 0;
+    for (let i = 0; i < qty; i++) {
+      const r = L.buyBiz(cur, id);
+      if (!r.ok) return { ok: false, reason: r.reason, state: s, price: total + (r.price || 0) };
+      cur = r.state; total += r.price;
+    }
+    return { ok: true, state: cur, item: L.bizDef(id), count: qty, price: total };
+  };
+
   L.sellEstate = function (s, id) {
     const d = L.estateDef(id);
     if (!d || s.over) return { ok: false, reason: 'bad-id', state: s };

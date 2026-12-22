@@ -660,3 +660,24 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
   .hud-money > div:first-child { flex: 1 1 100%; }
   .end-day { width: 100%; justify-content: center; }
 }
+
+/* Версия 1.0.1: цели нажатия не меньше 44 pt и более широкая колонка на iPad */
+.iconbtn { width: 44px; height: 44px; }
+.hud-actions { gap: 2px; }
+.btn.small, .subtab, .chip-btn { min-height: 44px; }
+@media (min-width: 700px) {
+  .screen { max-width: 760px; }
+  #screen-create { max-width: 640px; }
+  .sheet { max-width: 520px; }
+  #hud { padding-left: 24px; padding-right: 24px; }
+  #view { padding: 20px 24px 24px; gap: 16px; }
+}
+@media (min-width: 1000px) {
+  .screen { max-width: 860px; }
+}
+
+/* Массовая покупка: ×5, ×10, ×50, «Все» */
+.opt-side .quick.bulk { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.opt-side .quick.bulk .chip-btn { flex: 1 1 0; min-width: 56px; padding: 0 10px; white-space: nowrap; }
+.opt-side .quick.bulk .chip-btn.primary { background: var(--money); border-color: var(--money); color: var(--on-money); }
+.opt-side .quick.bulk .chip-btn.dim { opacity: .55; }
