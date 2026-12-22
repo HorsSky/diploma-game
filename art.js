@@ -50,6 +50,7 @@
     studio: () => '<rect x="10" y="16" width="44" height="30" rx="4" fill="' + CARD + '" ' + stroke + '/><path d="M18 36l8-9 7 6 6-9 7 12" fill="none" stroke="' + SUN + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 55h16M32 46v9" ' + stroke + '/>',
     factory: () => '<path d="M8 55V32l14 8V32l14 8V32l14 8v15z" fill="' + CARD + '" ' + stroke + '/><path d="M12 31V14h7v22M50 55V14h-7" fill="' + CARD + '" ' + stroke + '/><path d="M14 10c3-3 6-1 4-6M46 10c3-3 6-1 4-6" stroke="' + INK + '" stroke-width="1.6" opacity=".5" fill="none" stroke-linecap="round"/>' + win(22, 46, 5, 3) + win(34, 46, 5, 3),
     holding: () => '<path d="M6 55V30h16v25M24 55V14h16v41M42 55V24h16v31" fill="' + CARD + '" ' + stroke + '/>' + grid(28, 19, 2, 6, 6, 6, 3, 3) + grid(10, 34, 2, 3, 6, 6, 3, 3) + grid(46, 28, 2, 4, 6, 6, 3, 3),
+    hotels: () => '<path d="M14 55V16h36v39" fill="' + CARD + '" ' + stroke + '/>' + grid(18, 20, 4, 6, 6, 6, 3, 3) + '<path d="M27 55v-8h10v8" fill="' + SUN + '" ' + stroke + '/><circle cx="32" cy="10" r="3.5" fill="' + SUN + '"/>',
     corp: () => '<circle cx="32" cy="28" r="19" fill="' + CARD + '" ' + stroke + '/><path d="M13 28h38M32 9c-8 8-8 30 0 38M32 9c8 8 8 30 0 38" fill="none" stroke="' + INK + '" stroke-width="1.6"/><path d="M20 55h24M32 47v8" ' + stroke + '/><circle cx="47" cy="14" r="4.5" fill="' + SUN + '"/>',
   };
   A.biz = (id) => imgTile('bz_' + id, () => tile((BIZ[id] || BIZ.kiosk)() + (id === 'corp' || id === 'studio' ? '' : ground)));

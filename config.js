@@ -346,6 +346,7 @@
           { id: 'studio', name: G.t('Студия разработки'), price: E(400000), profit: E(3960), req: { business: 6, clothes: 3 }, blurb: G.t('Десять программистов и один очень довольный клиент.') },
           { id: 'factory', name: G.t('Фабрика'), price: E(3000000), profit: E(24000), req: { business: 8, clothes: 4 }, blurb: G.t('Конвейер, смены и прибыль каждый вечер.') },
           { id: 'holding', name: G.t('Холдинг'), price: E(30000000), profit: E(192000), req: { business: 9, clothes: 5 }, blurb: G.t('Несколько компаний под одной крышей.') },
+          { id: 'hotels', name: G.t('Сеть отелей'), price: E(100000000), profit: E(550000), req: { business: 10, clothes: 5 }, blurb: G.t('Огни на каждом углу и гости из десятков стран.') },
           { id: 'corp', name: G.t('Корпорация'), price: E(400000000), profit: E(1920000), req: { business: 10, clothes: 5 }, blurb: G.t('Логотип на каждом втором телефоне страны.') },
         ],
       },

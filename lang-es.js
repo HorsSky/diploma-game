@@ -1344,6 +1344,8 @@
 "Доход за тап после":"Ingresos por toque después",
 "Деньги не вернуть: капитал уменьшится на всю сумму":"El dinero no vuelve: tu patrimonio baja por todo el importe",
 "Каждый проект финансируется один раз":"Cada proyecto se financia una sola vez",
+"Сеть отелей":"Cadena de hoteles",
+"Огни на каждом углу и гости из десятков стран.":"Luces en cada esquina y huéspedes de decenas de países.",
 "__plural":{"тап|тапа|тапов":["toque",
 "toques"],"день|дня|дней":["día",
 "días"],"раз|раза|раз":["vez",

@@ -1344,6 +1344,8 @@
 "Доход за тап после":"Income per tap after",
 "Деньги не вернуть: капитал уменьшится на всю сумму":"The money is gone: your net worth drops by the full amount",
 "Каждый проект финансируется один раз":"Each project can be funded only once",
+"Сеть отелей":"Hotel chain",
+"Огни на каждом углу и гости из десятков стран.":"Lights on every corner and guests from dozens of countries.",
 "__plural":{"тап|тапа|тапов":["tap",
 "taps"],"день|дня|дней":["day",
 "days"],"раз|раза|раз":["time",
