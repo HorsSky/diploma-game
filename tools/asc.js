@@ -4,6 +4,7 @@
 //   status  — только чтение: показать версии, состояние проверки, сборки (по умолчанию, ничего не меняет)
 //   prepare — создать/найти версию, заполнить «Что нового», привязать сборку (в проверку НЕ отправляет)
 //   submit  — то же, что prepare, и затем отправить версию на проверку Apple
+//   release — изменить способ выпуска версии (releaseType: AFTER_APPROVAL — сразу после проверки, MANUAL — вручную)
 //   primary — только сменить основной язык приложения на primaryLocale (версию и тексты не трогает)
 // Ключ берётся из переменных окружения ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (секреты GitHub), в лог не печатается.
 'use strict';
@@ -267,8 +268,8 @@ async function submit(app, v) {
   const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
   for (const k of ['ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8']) if (!process.env[k]) throw new Error('Не задан секрет ' + k);
   const mode = cfg.mode || 'status';
-  if (!['status', 'primary', 'prepare', 'submit'].includes(mode)) throw new Error('mode должен быть status, primary, prepare или submit');
-  if (mode !== 'status' && mode !== 'primary' && !/^\d+\.\d+(\.\d+)?$/.test(cfg.version || '')) throw new Error('Не задана version');
+  if (!['status', 'primary', 'release', 'prepare', 'submit'].includes(mode)) throw new Error('mode должен быть status, primary, release, prepare или submit');
+  if (mode !== 'status' && mode !== 'primary' && mode !== 'release' && !/^\d+\.\d+(\.\d+)?$/.test(cfg.version || '')) throw new Error('Не задана version');
   if (mode === 'submit' && cfg.confirmSubmit !== cfg.version) throw new Error('Для отправки в поле confirmSubmit укажите ту же версию, что и в version (защита от случайной отправки)');
   const app = await findApp(cfg.bundleId || 'horsky.d2m');
   log('Режим: ' + mode);
@@ -280,6 +281,16 @@ async function submit(app, v) {
       log('Основной язык изменён на ' + cfg.primaryLocale);
     } else log('Уже установлен, ничего не меняю');
     return status(await findApp(cfg.bundleId || 'horsky.d2m'));
+  }
+  if (mode === 'release') {
+    const t = cfg.releaseType;
+    if (!['AFTER_APPROVAL', 'MANUAL'].includes(t)) throw new Error('releaseType должен быть AFTER_APPROVAL (автоматически после проверки) или MANUAL');
+    const v = (await versions(app.id)).find((x) => x.version === cfg.version);
+    if (!v) throw new Error('Версия ' + cfg.version + ' не найдена');
+    log('Выпуск версии ' + v.version + ' сейчас: ' + v.release + ' → ' + t);
+    if (v.release !== t) { await api('PATCH', '/v1/appStoreVersions/' + v.id, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: t } } }); log('Тип выпуска изменён на ' + t); }
+    else log('Уже установлен');
+    return status(app);
   }
   if (mode === 'status') return status(app);
   const v = await prepare(app, cfg);
