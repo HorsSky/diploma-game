@@ -270,6 +270,7 @@ async function submit(app, v) {
   const mode = cfg.mode || 'status';
   if (!['status', 'primary', 'release', 'prepare', 'submit'].includes(mode)) throw new Error('mode должен быть status, primary, release, prepare или submit');
   if (mode !== 'status' && mode !== 'primary' && mode !== 'release' && !/^\d+\.\d+(\.\d+)?$/.test(cfg.version || '')) throw new Error('Не задана version');
+  if (mode === 'submit' && !['AFTER_APPROVAL', 'MANUAL'].includes(cfg.releaseType)) throw new Error('Перед отправкой нужно явно решить с владельцем, как выпускать версию, и указать releaseType: AFTER_APPROVAL (автоматически после проверки) или MANUAL (вручную)');
   if (mode === 'submit' && cfg.confirmSubmit !== cfg.version) throw new Error('Для отправки в поле confirmSubmit укажите ту же версию, что и в version (защита от случайной отправки)');
   const app = await findApp(cfg.bundleId || 'horsky.d2m');
   log('Режим: ' + mode);
@@ -295,6 +296,7 @@ async function submit(app, v) {
   if (mode === 'status') return status(app);
   const v = await prepare(app, cfg);
   if (mode === 'submit') {
+    if (v.release !== cfg.releaseType && v.attributes && v.attributes.releaseType !== cfg.releaseType) await api('PATCH', '/v1/appStoreVersions/' + v.id, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: cfg.releaseType } } });
     await submit(app, v);
   }
   await status(app);
