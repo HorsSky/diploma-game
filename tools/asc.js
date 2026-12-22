@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Управление версией в App Store Connect через официальный API (без зависимостей).
 // Читает release/asc.json. Режимы (поле "mode"):
+//   primary — сменить основной язык приложения на cfg.primaryLocale (больше ничего не меняет)
 //   status  — только чтение: показать версии, состояние проверки, сборки (по умолчанию, ничего не меняет)
 //   prepare — создать/найти версию, заполнить «Что нового», привязать сборку (в проверку НЕ отправляет)
 //   submit  — то же, что prepare, и затем отправить версию на проверку Apple
@@ -207,7 +208,7 @@ async function syncLocales(app, v, cfg) {
 
 async function status(app) {
   const vs = await versions(app.id);
-  log(`Приложение: ${app.attributes.name} (${app.attributes.bundleId}), id ${app.id}`);
+  log(`Приложение: ${app.attributes.name} (${app.attributes.bundleId}), id ${app.id}, основной язык: ${app.attributes.primaryLocale}`);
   for (const v of vs) {
     log(`\nВерсия ${v.version}: ${v.state}, выпуск: ${v.release}, сборка: ${v.build ? v.build.attributes.version + ' (' + v.build.attributes.processingState + ')' : 'не выбрана'}`);
     for (const l of await localizations(v.id)) log(`   ${l.locale}: «что нового» ${l.whatsNew ? l.whatsNew.length + ' симв.' : 'пусто'}, наборов скриншотов: ${l.screenshotSets}, описание: ${l.hasDescription ? 'есть' : 'нет'}`);
@@ -265,11 +266,20 @@ async function submit(app, v) {
   const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
   for (const k of ['ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8']) if (!process.env[k]) throw new Error('Не задан секрет ' + k);
   const mode = cfg.mode || 'status';
-  if (!['status', 'prepare', 'submit'].includes(mode)) throw new Error('mode должен быть status, prepare или submit');
+  if (!['status', 'primary', 'prepare', 'submit'].includes(mode)) throw new Error('mode должен быть status, primary, prepare или submit');
   if (mode !== 'status' && !/^\d+\.\d+(\.\d+)?$/.test(cfg.version || '')) throw new Error('Не задана version');
   if (mode === 'submit' && cfg.confirmSubmit !== cfg.version) throw new Error('Для отправки в поле confirmSubmit укажите ту же версию, что и в version (защита от случайной отправки)');
   const app = await findApp(cfg.bundleId || 'horsky.d2m');
   log('Режим: ' + mode);
+  if (mode === 'primary') {
+    if (!cfg.primaryLocale) throw new Error('Не задан primaryLocale');
+    log('Основной язык сейчас: ' + app.attributes.primaryLocale + ' → ' + cfg.primaryLocale);
+    if (app.attributes.primaryLocale !== cfg.primaryLocale) {
+      await api('PATCH', '/v1/apps/' + app.id, { data: { type: 'apps', id: app.id, attributes: { primaryLocale: cfg.primaryLocale } } });
+      log('Основной язык изменён на ' + cfg.primaryLocale);
+    } else log('Уже установлен, ничего не меняю');
+    return status(await findApp(cfg.bundleId || 'horsky.d2m'));
+  }
   if (mode === 'status') return status(app);
   const v = await prepare(app, cfg);
   if (mode === 'submit') {

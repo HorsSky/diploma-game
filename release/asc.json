@@ -27,5 +27,6 @@
     "es-ES": "es",
     "es-MX": "es",
     "zh-Hans": "zh"
-  }
+  },
+  "primaryLocale": "en-US"
 }
