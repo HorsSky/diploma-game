@@ -336,15 +336,17 @@
     const mx = biz ? L.bizMax(s, d.id) : { n: L.estateMax(s, d.id) };
     const cap = biz ? mx.room : Infinity; // сколько вообще ещё можно открыть
     const out = [];
+    const shown = []; // количества, уже предложенные доступными кнопками ×N
     let last = 0;
     for (const x of steps) {
       if (x.n === 'all') {
-        if (mx.n >= 1 && mx.n > last) out.push('<button class="chip-btn primary" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="all">' + G.t('Все') + ' · ' + mx.n + '</button>');
+        if (mx.n >= 1 && !shown.includes(mx.n)) out.push('<button class="chip-btn primary" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="all">' + G.t('Все') + ' · ' + mx.n + '</button>');
         continue;
       }
       const q = Math.min(x.n, cap);
       if (q < 1 || q <= last) continue;
       last = q;
+      if (mx.n >= q) shown.push(q);
       const afford = biz ? mx.n >= q : mx.n >= q;
       out.push('<button class="chip-btn' + (afford ? '' : ' dim') + '" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="' + q + '">×' + q + '</button>');
     }
