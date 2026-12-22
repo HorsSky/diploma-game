@@ -678,6 +678,7 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 
 /* Массовая покупка: ×5, ×10, ×50, «Все» */
 .opt-side .quick.bulk { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
-.opt-side .quick.bulk .chip-btn { flex: 1 1 0; min-width: 56px; padding: 0 10px; white-space: nowrap; }
+.opt-side .quick.bulk .chip-btn { flex: 1 1 0; min-width: 48px; padding: 0 8px; white-space: nowrap; }
+.opt-side .quick.bulk .chip-btn.primary { flex: 2.4 1 auto; min-width: max-content; padding: 0 12px; font-variant-numeric: tabular-nums; }
 .opt-side .quick.bulk .chip-btn.primary { background: var(--money); border-color: var(--money); color: var(--on-money); }
 .opt-side .quick.bulk .chip-btn.dim { opacity: .55; }

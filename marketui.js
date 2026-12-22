@@ -329,6 +329,8 @@
 
   // ---------- Массовая покупка: кнопки ×5, ×10, ×50 и «Все (N)» ----------
   // Кнопки открываются уровнем навыка. В бизнесе число единиц ограничено maxCount, поэтому одинаковые кнопки не повторяются.
+  // число с тонкими пробелами между разрядами: 25000 → 25 000
+  const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
   function bulkRow(s, kind, d) {
     const steps = L.bulkSteps(s, kind).filter((x) => x.open);
     if (!steps.length) return '';
@@ -340,7 +342,7 @@
     let last = 0;
     for (const x of steps) {
       if (x.n === 'all') {
-        if (mx.n >= 1 && !shown.includes(mx.n)) out.push('<button class="chip-btn primary" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="all">' + G.t('Все') + ' · ' + mx.n + '</button>');
+        if (mx.n >= 1 && !shown.includes(mx.n)) out.push('<button class="chip-btn primary" type="button" data-act="bulk-' + kind + '" data-id="' + d.id + '" data-n="all">' + G.t('Все') + ' · ' + grp(mx.n) + '</button>');
         continue;
       }
       const q = Math.min(x.n, cap);
