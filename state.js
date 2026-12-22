@@ -39,7 +39,7 @@
   // Общий бонус к доходу за тап от Образования и Коммуникаций: работает на любой должности
   L.incomeBonus = function (s) {
     const p = C().perks;
-    return 1 + p.educationIncome * (L.skillLevel(s, 'education') - 1) + p.communicationIncome * (L.skillLevel(s, 'communication') - 1) + (L.goalIncome ? L.goalIncome(s) : 0); // уровни веток опыта из «Целей»
+    return 1 + p.educationIncome * (L.skillLevel(s, 'education') - 1) + p.communicationIncome * (L.skillLevel(s, 'communication') - 1) + (L.goalIncome ? L.goalIncome(s) : 0) + (L.charityLevel ? L.charityLevel(s) * C().market.charity.perkTap : 0); // уровни веток опыта из «Целей» и «Влияние» от благотворительности
   };
 
   // Доход за один тап на должности job при текущих навыках игрока (в центах)
@@ -160,6 +160,7 @@
       skills: { education: 1, communication: 1, finance: 1, trading: 1, business: 1, endurance: 1 },
       skillProgress: { education: 0, communication: 0, finance: 0, trading: 0, business: 0, endurance: 0 },
       rentMult: 1,
+      charity: { done: {} }, // благотворительные проекты: id -> день финансирования
       choice: null, // ситуация, ждущая ответа игрока: { id, day }
       later: [], // продолжения историй: { id, due }
       lastChoice: null,

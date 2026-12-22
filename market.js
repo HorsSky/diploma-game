@@ -174,11 +174,27 @@
     return { ok: true, state: next, proceeds };
   };
 
+  // ---------- Благотворительность ----------
+  L.charityList = () => M().charity.list;
+  L.charityDef = (id) => find(M().charity.list, id);
+  L.charityDone = (s, id) => !!(s.charity && s.charity.done && s.charity.done[id]);
+  L.charityLevel = (s) => (s.charity && s.charity.done ? M().charity.list.filter((d) => s.charity.done[d.id]).length : 0);
+  L.charityPassive = (s) => 1 + M().charity.perkPassive * L.charityLevel(s); // множитель аренды и прибыли бизнеса
+  L.charityOpen = (s) => L.charityLevel(s) > 0 || L.netWorth(s) >= M().charity.openAt;
+  L.donate = function (s, id) {
+    const d = L.charityDef(id);
+    if (!d || s.over) return { ok: false, reason: 'bad-id', state: s };
+    if (L.charityDone(s, id)) return { ok: false, reason: 'done', state: s };
+    if (s.cash < d.cost) return { ok: false, reason: 'no-cash', state: s, price: d.cost };
+    const next = { ...s, cash: s.cash - d.cost, charity: { ...s.charity, done: { ...(s.charity && s.charity.done), [id]: s.day } } };
+    return { ok: true, state: next, item: d, price: d.cost };
+  };
+
   // ---------- Недвижимость ----------
   L.estateDef = (id) => find(M().estate.list, id);
   L.estateCount = (s, id) => (s.estate && s.estate[id]) || 0;
   L.estateValue = (s, id) => Math.round(L.estateDef(id).price * s.market.re.idx); // цена одного объекта
-  L.estateRent = (s, id) => Math.round(L.estateDef(id).rent * (1 + M().estate.rentFollow * (s.market.re.idx - 1)) * (1 + C().perks.tradingRent * (lvl(s, 'trading') - 1)));
+  L.estateRent = (s, id) => Math.round(L.estateDef(id).rent * (1 + M().estate.rentFollow * (s.market.re.idx - 1)) * (1 + C().perks.tradingRent * (lvl(s, 'trading') - 1)) * L.charityPassive(s));
   L.estateSellPrice = (s, id) => Math.round(L.estateValue(s, id) * (1 - L.sellFee(s)));
 
   L.buyEstate = function (s, id) {
@@ -264,7 +280,7 @@
     return v;
   };
   // Ожидаемая прибыль одной единицы в день с учётом навыка
-  L.bizProfit = (s, id) => Math.round(L.bizDef(id).profit * (1 + M().business.profitPerLevel * (lvl(s, 'business') - 1)));
+  L.bizProfit = (s, id) => Math.round(L.bizDef(id).profit * (1 + M().business.profitPerLevel * (lvl(s, 'business') - 1)) * L.charityPassive(s));
 
   L.buyBiz = function (s, id) {
     const d = L.bizDef(id);

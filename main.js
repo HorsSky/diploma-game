@@ -52,6 +52,7 @@
     sellEstate: (s, id) => L.sellEstate(s, id),
     buyBiz: (s, id) => L.buyBiz(s, id),
     buyEstateMany: (s, id, n) => L.buyEstateMany(s, id, n),
+    donate: (s, id) => L.donate(s, id),
     buyBizMany: (s, id, n) => L.buyBizMany(s, id, n),
     sellBiz: (s, id) => L.sellBiz(s, id),
     setProfile: (s, patch) => L.setProfile(s, patch),

@@ -754,6 +754,34 @@ t('массовая покупка: кнопки открываются навы
   assert.strictEqual(L.bizMax(part, 'kiosk').n, 2);
 });
 
+t('благотворительность: раздел открывается капиталом, проект один раз, бонусы к аренде, бизнесу и тапу', () => {
+  const ch = C.market.charity;
+  const poor = fc({});
+  assert.ok(!L.charityOpen(poor));
+  let s = rich({ cash: 1e12 });
+  assert.ok(L.charityOpen(s));
+  s = L.buyEstate(s, 'garage').state;
+  s = L.buyBiz(s, 'kiosk').state;
+  const rent0 = L.estateRent(s, 'garage'), prof0 = L.bizProfit(s, 'kiosk'), tap0 = L.tapIncome(s);
+  const r = L.donate(s, 'scholar');
+  assert.ok(r.ok && r.state.cash === s.cash - ch.list[0].cost && L.charityLevel(r.state) === 1);
+  const k = 1 + ch.perkPassive;
+  assert.ok(Math.abs(L.estateRent(r.state, 'garage') - rent0 * k) <= 1 && Math.abs(L.bizProfit(r.state, 'kiosk') - prof0 * k) <= 1);
+  assert.ok(L.tapIncome(r.state) > tap0);
+  assert.strictEqual(L.donate(r.state, 'scholar').reason, 'done');
+  assert.strictEqual(L.donate(fc({ cash: 100 }), 'scholar').reason, 'no-cash');
+  assert.strictEqual(L.donate(s, 'nope').reason, 'bad-id');
+  // сохранение и загрузка не теряют проекты; старое сохранение без поля читается
+  const back = L.deserialize(L.serialize(r.state));
+  assert.strictEqual(L.charityLevel(back), 1);
+  const old = JSON.parse(L.serialize(r.state)); delete old.state.charity;
+  assert.strictEqual(L.charityLevel(L.deserialize(JSON.stringify(old))), 0);
+  // все проекты: уровень равен числу проектов
+  let all = rich({ cash: 1e15 });
+  for (const d of ch.list) all = L.donate(all, d.id).state;
+  assert.strictEqual(L.charityLevel(all), ch.list.length);
+});
+
 t('капитал: считает акции, машину, недвижимость и бизнес', () => {
   let s = rich({ cash: 1e10 });
   s = L.buyStock(s, 'nrg', 100).state;

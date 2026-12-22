@@ -48,10 +48,11 @@
     );
   }
 
-  function subtabs() {
+  const subsFor = (s) => (L.charityOpen(s) ? SUBS.concat([{ id: 'charity', name: G.t('Благотворительность') }]) : SUBS);
+  function subtabs(s) {
     return (
       '<div class="subtabs" role="tablist">' +
-      SUBS.map((x) => '<button class="subtab' + (x.id === sub ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (x.id === sub) + '" data-act="msub" data-sub="' + x.id + '">' + x.name + '</button>').join('') +
+      subsFor(s).map((x) => '<button class="subtab' + (x.id === sub ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (x.id === sub) + '" data-act="msub" data-sub="' + x.id + '">' + x.name + '</button>').join('') +
       '</div>'
     );
   }
@@ -424,6 +425,61 @@
     );
   }
 
+  // ---------- Благотворительность ----------
+  const heartArt = '<svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b7a"/><stop offset="1" stop-color="#c81e4a"/></linearGradient></defs><rect width="56" height="56" rx="14" fill="#fde8ec"/><path d="M28 43 C14 33 11 24 16 19 C20 15 26 17 28 21 C30 17 36 15 40 19 C45 24 42 33 28 43Z" fill="url(#hg)"/></svg>';
+  function charityMarkup(s) {
+    const ch = M().charity;
+    const lv = L.charityLevel(s);
+    const total = ch.list.length;
+    const head =
+      '<section class="card"><div class="eyebrow">' + G.t('Влияние') + '</div><div class="big num pos">' + G.tf('Уровень {n} из {m}', { n: lv, m: total }) + '</div><p class="hint">' +
+      esc(G.tf('Каждый проект даёт +{a}% к аренде и прибыли бизнеса и +{b}% к доходу за тап. Сейчас: +{c}% и +{d}%. Деньги не возвращаются и не считаются в капитале.', { a: Math.round(ch.perkPassive * 100), b: Math.round(ch.perkTap * 100), c: Math.round(ch.perkPassive * 100 * lv), d: Math.round(ch.perkTap * 100 * lv) })) +
+      '</p></section>';
+    const list = ch.list
+      .map((d) => {
+        const done = L.charityDone(s, d.id);
+        const side = done
+          ? '<span class="badge">' + G.t('Построено') + '</span>'
+          : '<button class="btn ' + (s.cash >= d.cost ? 'primary' : 'ghost') + ' small" type="button" data-act="donate" data-id="' + d.id + '">' + G.t('Пожертвовать') + ' · ' + big(d.cost) + '</button>';
+        return (
+          '<article class="opt' + (done ? ' selected' : '') + '"><div class="opt-art">' + heartArt + '</div>' +
+          '<div class="opt-main"><h3>' + esc(d.name) + '</h3><p>' + esc(d.blurb) + '</p></div><div class="opt-side">' + side + '</div></article>'
+        );
+      })
+      .join('');
+    return head + list;
+  }
+  function dealCharity(id) {
+    const s = store().get();
+    const ch = M().charity;
+    const d = L.charityDef(id);
+    if (L.charityDone(s, id)) return;
+    const lv = L.charityLevel(s);
+    dealSheet({
+      title: d.name,
+      pay: d.cost,
+      lead: esc(d.blurb),
+      gains: [
+        G.tf('Влияние растёт до уровня {n}', { n: lv + 1 }),
+        G.tf('+{a}% к аренде и прибыли бизнеса насовсем', { a: Math.round(ch.perkPassive * 100) }),
+        G.tf('+{b}% к доходу за тап насовсем', { b: Math.round(ch.perkTap * 100) }),
+      ],
+      rows: [
+        [G.t('Сумма'), big(d.cost)],
+        [G.t('Влияние после'), G.tf('{n} из {m}', { n: lv + 1, m: ch.list.length })],
+        [G.t('Аренда и бизнес после'), '+' + Math.round(ch.perkPassive * 100 * (lv + 1)) + '%'],
+        [G.t('Доход за тап после'), '+' + Math.round(ch.perkTap * 100 * (lv + 1)) + '%'],
+      ],
+      risks: [G.t('Деньги не вернуть: капитал уменьшится на всю сумму'), G.t('Каждый проект финансируется один раз')],
+      ok: G.t('Пожертвовать ') + big(d.cost),
+      onOk: () => {
+        const r = store().dispatch('donate', id);
+        if (!r.ok) { noCash(r); return; }
+        G.audio.play('levelup'); kit.confetti(40); toast(G.t('Готово: ') + d.name);
+      },
+    });
+  }
+
   // ---------- Сборка ----------
   G.ui.carsMarkup = carsMarkup;
   G.ui.marketMarkup = function (s) {
@@ -431,8 +487,9 @@
     if (sub === 'stocks') body = stocksMarkup(s);
     else if (sub === 'estate') body = estateMarkup(s);
     else if (sub === 'business') body = businessMarkup(s);
+    else if (sub === 'charity' && L.charityOpen(s)) body = charityMarkup(s);
     else body = stocksMarkup(s);
-    return summary(s) + subtabs() + body;
+    return summary(s) + subtabs(s) + body;
   };
 
   const sellConfirm = (title, text, action) => kit.confirmModal({ title, body: text, ok: G.t('Продать'), cancel: G.t('Оставить'), danger: true }, action);
@@ -459,6 +516,7 @@
       });
     },
     'buy-biz': (el) => dealBiz(el.dataset.id),
+    donate: (el) => dealCharity(el.dataset.id),
     'bulk-estate': (el) => bulkBuy('estate', el),
     'bulk-biz': (el) => bulkBuy('biz', el),
     'sell-biz': (el) => {
