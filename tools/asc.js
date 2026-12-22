@@ -198,6 +198,7 @@ async function syncLocales(app, v, cfg) {
     const va = { description: L.description, keywords: L.keywords, promotionalText: L.promotionalText, supportUrl: L.supportUrl, marketingUrl: L.marketingUrl || undefined, whatsNew: (cfg.whatsNew || {})[loc] || undefined };
     Object.keys(va).forEach((k) => va[k] === undefined && delete va[k]);
     let vl = verLocs.find((x) => x.attributes.locale === loc);
+    if (!vl) { verLocs = (await get(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations?limit=50`)).data; vl = verLocs.find((x) => x.attributes.locale === loc); }
     if (vl) await api('PATCH', '/v1/appStoreVersionLocalizations/' + vl.id, { data: { type: 'appStoreVersionLocalizations', id: vl.id, attributes: va } });
     else { vl = (await api('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale: loc, ...va }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } })).data; verLocs.push(vl); }
     log('   тексты загружены');
