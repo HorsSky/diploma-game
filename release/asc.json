@@ -6,6 +6,26 @@
   "confirmSubmit": "",
   "whatsNew": {
     "ru": "Версия 1.0.1\n• Улучшен вид на iPad: шире колонка, крупнее кнопки.\n• Массовая покупка недвижимости и бизнеса: кнопки ×5, ×10, ×50 и «Все» открываются по мере развития навыков.\n• Новый раздел «Благотворительность»: проекты дают постоянные бонусы к доходу.\n• Новый бизнес «Сеть отелей».",
-    "en-US": "Version 1.0.1\n• Improved layout on iPad: wider column and larger buttons.\n• Bulk buying for real estate and businesses: ×5, ×10, ×50 and “All” buttons unlock as your skills grow.\n• New Charity section: projects give permanent income bonuses.\n• New business: Hotel chain."
+    "en-US": "Version 1.0.1\n• Improved layout on iPad: wider column and larger buttons.\n• Bulk buying for real estate and businesses: ×5, ×10, ×50 and “All” buttons unlock as your skills grow.\n• New Charity section: projects give permanent income bonuses.\n• New business: Hotel chain.",
+    "uk": "Версія 1.0.1\n• Покращено вигляд на iPad: ширша колонка, більші кнопки.\n• Масова купівля нерухомості та бізнесу: кнопки ×5, ×10, ×50 і «Усі» відкриваються з розвитком навичок.\n• Новий розділ «Благодійність»: проєкти дають постійні бонуси до доходу.\n• Новий бізнес «Мережа готелів».",
+    "en-GB": "Version 1.0.1\n• Improved layout on iPad: wider column and larger buttons.\n• Bulk buying for property and businesses: ×5, ×10, ×50 and “All” buttons unlock as your skills grow.\n• New Charity section: projects give permanent income bonuses.\n• New business: Hotel chain.",
+    "es-ES": "Versión 1.0.1\n• Mejor diseño en iPad: columna más ancha y botones más grandes.\n• Compra en bloque de inmuebles y negocios: los botones ×5, ×10, ×50 y «Todo» se desbloquean al mejorar tus habilidades.\n• Nueva sección de Beneficencia: los proyectos dan bonificaciones permanentes a tus ingresos.\n• Nuevo negocio: cadena de hoteles.",
+    "es-MX": "Versión 1.0.1\n• Mejor diseño en iPad: columna más ancha y botones más grandes.\n• Compra en bloque de inmuebles y negocios: los botones ×5, ×10, ×50 y «Todo» se desbloquean al mejorar tus habilidades.\n• Nueva sección de Beneficencia: los proyectos dan bonificaciones permanentes a tus ingresos.\n• Nuevo negocio: cadena de hoteles.",
+    "zh-Hans": "版本 1.0.1\n• 优化 iPad 布局：栏目更宽，按钮更大。\n• 房产和企业支持批量购买：随着技能提升，解锁 ×5、×10、×50 和“全部”按钮。\n• 新增“慈善”板块：慈善项目带来永久收入加成。\n• 新增企业：连锁酒店。"
+  },
+  "locales": [
+    "uk",
+    "en-GB",
+    "es-ES",
+    "es-MX",
+    "zh-Hans"
+  ],
+  "sampleLocale": "ru",
+  "screenshotSource": {
+    "uk": "uk",
+    "en-GB": "en",
+    "es-ES": "es",
+    "es-MX": "es",
+    "zh-Hans": "zh"
   }
 }

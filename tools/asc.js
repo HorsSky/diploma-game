@@ -86,6 +86,125 @@ async function localizations(versionId) {
   return out;
 }
 
+
+// ---------- Локализации карточки (название, описание, ключевые слова, скриншоты) ----------
+const ROOT = path.join(__dirname, '..');
+const MIME_OK = /\.(jpe?g|png)$/i;
+
+// Размер JPEG/PNG без сторонних библиотек
+function imageSize(file) {
+  const b = fs.readFileSync(file);
+  if (b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG') return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  let i = 2;
+  while (i < b.length) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  throw new Error('Не удалось определить размер ' + file);
+}
+
+// Файлы скриншотов нужного размера для языка-источника: store/screenshots/<lang>/(iphone-WxH/)iphone-N.jpg или ipad-N.jpg
+function localShots(lang, w, h) {
+  const base = path.join(ROOT, 'store', 'screenshots', lang);
+  const dirs = [path.join(base, `iphone-${w}x${h}`), base];
+  for (const d of dirs) {
+    if (!fs.existsSync(d)) continue;
+    const files = fs.readdirSync(d).filter((f) => /^(iphone|ipad)-\d+\.(jpe?g|png)$/i.test(f)).sort((a, c) => parseInt(a.match(/\d+/)[0], 10) - parseInt(c.match(/\d+/)[0], 10));
+    const ok = files.map((f) => path.join(d, f)).filter((f) => { const z = imageSize(f); return z.w === w && z.h === h; });
+    if (ok.length) return ok;
+  }
+  return [];
+}
+
+async function listSets(locId) {
+  const sets = (await get(`/v1/appStoreVersionLocalizations/${locId}/appScreenshotSets?limit=50`)).data;
+  const out = [];
+  for (const s of sets) {
+    const shots = (await get(`/v1/appScreenshotSets/${s.id}/appScreenshots?limit=20`)).data;
+    const a = shots[0] && shots[0].attributes.imageAsset;
+    out.push({ id: s.id, type: s.attributes.screenshotDisplayType, count: shots.length, w: a && a.width, h: a && a.height });
+  }
+  return out;
+}
+
+async function uploadShot(setId, file) {
+  const buf = fs.readFileSync(file);
+  const r = await api('POST', '/v1/appScreenshots', { data: { type: 'appScreenshots', attributes: { fileName: path.basename(file), fileSize: buf.length }, relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: setId } } } } });
+  const id = r.data.id;
+  for (const op of r.data.attributes.uploadOperations || []) {
+    const headers = {}; for (const h of op.requestHeaders || []) headers[h.name] = h.value;
+    const res = await fetch(op.url, { method: op.method, headers, body: buf.subarray(op.offset, op.offset + op.length) });
+    if (!res.ok) throw new Error('Загрузка части файла ' + path.basename(file) + ' → HTTP ' + res.status);
+  }
+  await api('PATCH', '/v1/appScreenshots/' + id, { data: { type: 'appScreenshots', id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(buf).digest('hex') } } });
+  for (let i = 0; i < 30; i++) {
+    const st = (await get('/v1/appScreenshots/' + id)).data.attributes.assetDeliveryState;
+    if (st && st.state === 'COMPLETE') return;
+    if (st && st.state === 'FAILED') throw new Error('Apple отклонил ' + path.basename(file) + ': ' + JSON.stringify(st.errors || []));
+    await new Promise((ok) => setTimeout(ok, process.env.ASC_API_BASE ? 10 : 2000));
+  }
+  throw new Error('Скриншот ' + path.basename(file) + ' слишком долго обрабатывается');
+}
+
+// Копирует набор скриншотов (те же типы экранов и размеры, что у языка-образца) для нового языка
+async function syncScreenshots(loc, locId, srcLang, sample) {
+  const have = await listSets(locId);
+  for (const s of sample) {
+    const files = localShots(srcLang, s.w, s.h);
+    if (!files.length) throw new Error(`Для ${loc} нет скриншотов ${s.w}×${s.h} (${s.type}) в store/screenshots/${srcLang}`);
+    let set = have.find((x) => x.type === s.type);
+    if (!set) {
+      const r = await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: s.type }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: locId } } } } });
+      set = { id: r.data.id, count: 0 };
+    }
+    if (set.count) { log(`   ${loc}: ${s.type} — уже ${set.count} скриншотов, пропускаю`); continue; }
+    for (const f of files.slice(0, 10)) await uploadShot(set.id, f);
+    log(`   ${loc}: ${s.type} — загружено ${Math.min(files.length, 10)}`);
+  }
+}
+
+async function editableAppInfo(appId) {
+  const r = await get(`/v1/apps/${appId}/appInfos?limit=10`);
+  const pick = r.data.find((i) => /PREPARE_FOR_SUBMISSION|DEVELOPER_REJECTED|REJECTED|WAITING_FOR_REVIEW/.test(i.attributes.appStoreState || i.attributes.state || '')) || r.data[0];
+  if (!pick) throw new Error('Не найден appInfo');
+  return pick;
+}
+
+async function syncLocales(app, v, cfg) {
+  const locales = cfg.locales || [];
+  if (!locales.length) return;
+  const info = await editableAppInfo(app.id);
+  const infoLocs = (await get(`/v1/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data;
+  let verLocs = (await get(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations?limit=50`)).data;
+  const sampleLang = cfg.sampleLocale || 'ru';
+  const sampleLoc = verLocs.find((l) => l.attributes.locale === sampleLang);
+  let sample = [];
+  if (sampleLoc) sample = (await listSets(sampleLoc.id)).filter((s) => s.count && s.w && s.h);
+  else log('Нет языка-образца ' + sampleLang + ': скриншоты пропускаю');
+  for (const loc of locales) {
+    const f = path.join(ROOT, 'release', 'listings', loc + '.json');
+    if (!fs.existsSync(f)) throw new Error('Нет файла ' + f);
+    const L = JSON.parse(fs.readFileSync(f, 'utf8'));
+    log('\nЯзык ' + loc + ': ' + L.name);
+    // название и подзаголовок (уровень приложения)
+    const il = infoLocs.find((x) => x.attributes.locale === loc);
+    const ia = { name: L.name, subtitle: L.subtitle, privacyPolicyUrl: L.privacyPolicyUrl };
+    if (il) await api('PATCH', '/v1/appInfoLocalizations/' + il.id, { data: { type: 'appInfoLocalizations', id: il.id, attributes: ia } });
+    else await api('POST', '/v1/appInfoLocalizations', { data: { type: 'appInfoLocalizations', attributes: { locale: loc, ...ia }, relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } } } });
+    // описание, ключевые слова, «что нового» (уровень версии)
+    const va = { description: L.description, keywords: L.keywords, promotionalText: L.promotionalText, supportUrl: L.supportUrl, marketingUrl: L.marketingUrl || undefined, whatsNew: (cfg.whatsNew || {})[loc] || undefined };
+    Object.keys(va).forEach((k) => va[k] === undefined && delete va[k]);
+    let vl = verLocs.find((x) => x.attributes.locale === loc);
+    if (vl) await api('PATCH', '/v1/appStoreVersionLocalizations/' + vl.id, { data: { type: 'appStoreVersionLocalizations', id: vl.id, attributes: va } });
+    else { vl = (await api('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale: loc, ...va }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } })).data; verLocs.push(vl); }
+    log('   тексты загружены');
+    const src = (cfg.screenshotSource || {})[loc] || loc;
+    if (sample.length) await syncScreenshots(loc, vl.id, src, sample);
+  }
+}
+
 async function status(app) {
   const vs = await versions(app.id);
   log(`Приложение: ${app.attributes.name} (${app.attributes.bundleId}), id ${app.id}`);
@@ -111,9 +230,13 @@ async function prepare(app, cfg) {
   const editable = /PREPARE_FOR_SUBMISSION|DEVELOPER_REJECTED|REJECTED|METADATA_REJECTED|INVALID_BINARY/.test(v.state || '');
   if (!editable) throw new Error('Версию в состоянии ' + v.state + ' править нельзя');
 
-  // «Что нового» для каждого языка из конфига
+  // Новые языки карточки: тексты, название, скриншоты
+  await syncLocales(app, v, cfg);
+
+  // «Что нового» для остальных языков из конфига
   const have = await localizations(v.id);
   for (const [locale, text] of Object.entries(cfg.whatsNew || {})) {
+    if ((cfg.locales || []).includes(locale)) continue;
     const l = have.find((x) => x.locale === locale);
     if (l) { await api('PATCH', '/v1/appStoreVersionLocalizations/' + l.id, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: text } } }); log('Обновил «что нового» для ' + locale); }
     else { await api('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, whatsNew: text }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } }); log('Создал локализацию ' + locale + ' (описание и скриншоты для неё проверьте вручную)'); }
