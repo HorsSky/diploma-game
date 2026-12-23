@@ -26,13 +26,17 @@
   }
 
   // me: id игрока, согласие на участие, лучшее из отправленного (чтобы не слать лишнего)
-  let me = { id: '', on: true, net: 0, m1: 0, name: '', sec: 0, sent: 0, ses: 0, first: 0, ev: {}, reviewed: false };
+  let me = { id: '', aid: '', old: [], secBase: 0, on: true, net: 0, m1: 0, name: '', sec: 0, sent: 0, ses: 0, first: 0, ev: {}, reviewed: false };
   try {
     const p = JSON.parse(lsGet(KEY) || 'null');
     if (p && typeof p === 'object') me = Object.assign(me, p);
   } catch (e) {}
   const persist = () => lsSet(KEY, JSON.stringify(me));
   if (!/^[a-z0-9]{8,40}$/.test(me.id)) { me.id = newId(); persist(); }
+  // aid: постоянный ключ аналитики (не меняется); id: ключ строки в рейтинге (у каждой новой игры свой); old: прежние id этого устройства
+  if (!/^[a-z0-9]{8,40}$/.test(me.aid)) { me.aid = me.id; persist(); }
+  if (!Array.isArray(me.old)) me.old = [];
+  const relSec = () => Math.max(0, me.sec - (me.secBase || 0));
   // Первый запуск: у игроков из прежних версий (уже есть результат) события «старт» не шлём, отсчёт возвратов идёт с сегодняшнего дня
   if (!me.first) {
     me.first = Date.now();
@@ -74,7 +78,7 @@
     setInterval(() => { tick(); persist(); }, 5000);
     root.document.addEventListener('visibilitychange', () => {
       tick(); persist();
-      if (root.document.visibilityState === 'hidden' && me.on && me.sec - me.sent >= 30 && G.store && G.store.get) G.lb.report(G.store.get(), true, true);
+      if (root.document.visibilityState === 'hidden' && me.on && relSec() - me.sent >= 30 && G.store && G.store.get) G.lb.report(G.store.get(), true, true);
     });
   }
   if (me.on) { me.ses = (me.ses || 0) + 1; persist(); }
@@ -119,12 +123,12 @@
       if (G.nameProblem && G.nameProblem(name)) return; // недопустимый ник в рейтинг не отправляется
       const better = net > me.net || (m1 > 0 && (!me.m1 || m1 < me.m1)) || name !== me.name;
       tick();
-      const timeDue = me.sec - me.sent >= 120;
+      const timeDue = relSec() - me.sent >= 120;
       if (!force && !better && !timeDue) return;
       const now = Date.now();
       if (!force && now - lastSend < 15000) return;
       lastSend = now;
-      const secNow = Math.round(me.sec);
+      const secNow = Math.round(relSec());
       call({ action: 'submit', id: me.id, name, net, day: s.day, m1, sec: secNow, ses: me.ses || 1 }, keepalive)
         .then((r) => {
           if (!r || !r.ok) return;
@@ -176,7 +180,7 @@
       out.forEach((ev) => {
         if (me.ev[ev] || pending[ev]) return;
         pending[ev] = true;
-        call({ action: 'event', id: me.id, ev, day: s.day || 0, net: Math.max(0, Math.round(net)), plat: platform(), ver: C().version || '', lang: typeof G.lang === 'string' ? G.lang : '' })
+        call({ action: 'event', id: me.aid, ev, day: s.day || 0, net: Math.max(0, Math.round(net)), plat: platform(), ver: C().version || '', lang: typeof G.lang === 'string' ? G.lang : '' })
           .then((r) => { if (r && r.ok && r.ev === 1) { me.ev[ev] = 1; persist(); } })
           .catch(() => {})
           .then(() => { delete pending[ev]; });
@@ -198,6 +202,17 @@
       setTimeout(() => { try { plug.requestReview().catch(() => {}); } catch (e) {} G.lb.track(s, 'review_prompt'); }, r.delayMs || 2500);
     },
 
+    // Новая игра = новая строка в рейтинге: прежний результат остаётся под старым ником, у новой игры свой id
+    newRun() {
+      if (!(me.sent > 0 || me.net > 0 || me.name)) { me.secBase = me.sec; me.sent = 0; persist(); return; } // ничего ещё не отправлялось: строку не создавали
+      if (me.old.indexOf(me.id) < 0) me.old.push(me.id);
+      if (me.old.length > 50) me.old = me.old.slice(-50);
+      me.id = newId();
+      me.net = 0; me.m1 = 0; me.name = ''; me.sent = 0; me.secBase = me.sec;
+      persist();
+      at = 0;
+    },
+
     // Согласие на участие: при отказе запись игрока удаляется из таблицы
     setOn(v, s) {
       me.on = !!v;
@@ -208,7 +223,8 @@
       } else {
         me.net = 0; me.m1 = 0; me.name = ''; me.sent = 0;
         persist();
-        call({ action: 'remove', id: me.id }).then(() => { at = 0; }).catch(() => {});
+        const ids = [me.id, me.aid].concat(me.old).filter((x, i, a) => x && a.indexOf(x) === i);
+        Promise.all(ids.map((x) => call({ action: 'remove', id: x }).catch(() => {}))).then(() => { at = 0; });
       }
     },
   };

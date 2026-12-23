@@ -1500,4 +1500,40 @@ t('оценка: показывается один раз при капитал�
   assert.strictEqual(web.reviews.length, 0, 'в вебе окна нет');
 });
 
+t('рейтинг: новая игра получает новый id, старая строка не переименовывается', () => {
+  const k = lbSetup({ preset: { id: 'abcdefgh12345678', on: true, first: Date.now(), ev: { start: 1 }, sent: 600, net: 500000, name: 'Старый', sec: 600 } });
+  const s = fresh();
+  s.player = Object.assign({}, s.player, { name: 'Новый' });
+  const idOf = (u) => (/[?&]id=([^&]+)/.exec(u) || [])[1];
+  k.lb.newRun();
+  k.lb.report(s, true);
+  return flush().then(() => {
+    const sub = k.calls.filter((u) => /action=submit/.test(u));
+    assert.strictEqual(sub.length, 1);
+    assert.notStrictEqual(idOf(sub[0]), 'abcdefgh12345678', 'у новой игры другой id');
+    assert.ok(/sec=0(&|$)/.test(sub[0]), 'время новой строки считается с нуля');
+    k.lb.track(s);
+    return flush();
+  }).then(() => {
+    const ev = k.calls.filter((u) => /action=event/.test(u));
+    ev.forEach((u) => assert.strictEqual(idOf(u), 'abcdefgh12345678', 'аналитика остаётся под постоянным ключом'));
+    k.lb.setOn(false, s);
+    return flush();
+  }).then(() => {
+    const rm = k.calls.filter((u) => /action=remove/.test(u)).map(idOf);
+    assert.ok(rm.indexOf('abcdefgh12345678') >= 0 && rm.length >= 2, 'при отказе удаляются все строки устройства: ' + rm);
+  });
+});
+
+t('рейтинг: если ничего не отправлялось, первая игра не меняет id', () => {
+  const k = lbSetup({ preset: { id: 'abcdefgh12345678', on: true, first: Date.now(), ev: {} } });
+  const s = fresh();
+  k.lb.newRun();
+  k.lb.report(s, true);
+  return flush().then(() => {
+    const sub = k.calls.filter((u) => /action=submit/.test(u));
+    assert.ok(/id=abcdefgh12345678/.test(sub[0]));
+  });
+});
+
 console.log(`\n${passed} проверок прошло` + (process.exitCode ? ', есть ошибки' : ''));

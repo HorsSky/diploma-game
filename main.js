@@ -86,6 +86,7 @@
       return r;
     },
     start(opts) {
+      if (G.lb && G.lb.newRun) G.lb.newRun(); // каждая новая игра — отдельная строка рейтинга
       state = L.newGame(opts);
       syncCurrency();
       saveNow();
