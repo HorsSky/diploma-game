@@ -296,7 +296,7 @@ async function submit(app, v) {
   if (mode === 'status') return status(app);
   const v = await prepare(app, cfg);
   if (mode === 'submit') {
-    if (v.release !== cfg.releaseType && v.attributes && v.attributes.releaseType !== cfg.releaseType) await api('PATCH', '/v1/appStoreVersions/' + v.id, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: cfg.releaseType } } });
+    if (v.release !== cfg.releaseType) await api('PATCH', '/v1/appStoreVersions/' + v.id, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: cfg.releaseType } } });
     await submit(app, v);
   }
   await status(app);
