@@ -47,7 +47,12 @@
       root.document.addEventListener(ev, function () { if (!unlocked) unlock(); }, { passive: true, capture: true });
     });
     root.document.addEventListener('visibilitychange', function () {
-      if (!root.document.hidden && ctx && ctx.state !== 'running') { ctx.resume().catch(function () {}); unlocked = false; }
+      if (root.document.hidden) { // свёрнуто: беззвучную «подпорку» ставим на паузу, чтобы не держать звуковую сессию и не тратить батарею
+        try { if (keepAlive) keepAlive.pause(); } catch (e) {}
+        return;
+      }
+      if (keepAlive && unlocked) { try { const p = keepAlive.play(); if (p && p.catch) p.catch(function () { unlocked = false; }); } catch (e) {} }
+      if (ctx && ctx.state !== 'running') { ctx.resume().catch(function () {}); unlocked = false; }
     });
   }
 
