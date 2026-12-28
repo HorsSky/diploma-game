@@ -35,6 +35,7 @@
     const abs = Math.abs(whole);
     const trim = (x) => String(parseFloat(x.toFixed(2)));
     const sign = whole < 0 ? '−' : '';
+    if (abs >= 1e15) return sign + cur(trim(abs / 1e15) + G.units()[3]);
     if (abs >= 1e12) return sign + cur(trim(abs / 1e12) + G.units()[2]);
     if (abs >= 1e9) return sign + cur(trim(abs / 1e9) + G.units()[1]);
     if (abs >= 1e6) return sign + cur(trim(abs / 1e6) + G.units()[0]);

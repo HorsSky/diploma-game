@@ -196,6 +196,9 @@ t('форматирование денег', () => {
   assert.strictEqual(U.money(5, {}), '€0.05');
   assert.strictEqual(U.compact(125000000), '€1.25 млн');
   assert.strictEqual(U.compact(100000000000), '€1 млрд');
+  assert.strictEqual(U.compact(990e12 * 100), '€990 трлн');
+  assert.strictEqual(U.compact(1250e12 * 100), '€1.25 квадрлн');
+  assert.strictEqual(U.compact(999e15 * 100), '€999 квадрлн');
   assert.strictEqual(U.plural(1, ['день', 'дня', 'дней']), 'день');
   assert.strictEqual(U.plural(3, ['день', 'дня', 'дней']), 'дня');
   assert.strictEqual(U.plural(11, ['день', 'дня', 'дней']), 'дней');
