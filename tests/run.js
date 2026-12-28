@@ -1539,4 +1539,24 @@ t('рейтинг: если ничего не отправлялось, перв
   });
 });
 
+
+// Звук: когда он выключен в игре, игра не перехватывает музыку других приложений
+t('звук: выключенный звук = сессия ambient без подпорки, включённый = playback', () => {
+  const played = [];
+  const sess = { type: '' };
+  const fakeAudio = function () { this.setAttribute = () => {}; this.play = () => { played.push('play'); return Promise.resolve(); }; this.pause = () => { played.push('pause'); }; };
+  const root = { navigator: { audioSession: sess }, Audio: fakeAudio, URL: { createObjectURL: () => 'blob:x' }, Blob: function () {}, Game: {} };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'audio.js'), 'utf8'), vm.createContext(Object.assign(root, { console, Uint8Array, DataView, Promise })), { filename: 'audio.js' });
+  const A = root.Game.audio;
+  A.setEnabled(false);
+  assert.strictEqual(sess.type, 'ambient');
+  assert.ok(!played.includes('play'), 'при выключенном звуке подпорка не должна играть');
+  A.setEnabled(true);
+  assert.strictEqual(sess.type, 'playback');
+  assert.ok(played.includes('play'));
+  A.setEnabled(false);
+  assert.strictEqual(sess.type, 'ambient');
+  assert.strictEqual(played[played.length - 1], 'pause');
+});
+
 console.log(`\n${passed} проверок прошло` + (process.exitCode ? ', есть ошибки' : ''));

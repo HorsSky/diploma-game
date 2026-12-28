@@ -21,8 +21,14 @@
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   }
 
-  function unlock() {
-    try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = 'playback'; } catch (e) {}
+  // Звук игры выключен → сессия «ambient» и никакой подпорки: игра не перехватывает музыку и видео из других приложений.
+  // Звук включён → «playback» + беззвучная подпорка (звук идёт и при выключенном звонке).
+  function applySession() {
+    try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = enabled ? 'playback' : 'ambient'; } catch (e) {}
+  }
+
+  function startKeepAlive() {
+    if (!enabled) return;
     if (!keepAlive && root.Audio && root.URL && root.Blob) {
       try {
         keepAlive = new root.Audio(silentWavUrl());
@@ -32,6 +38,15 @@
       } catch (e) { keepAlive = null; }
     }
     if (keepAlive) { const p = keepAlive.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+
+  function stopKeepAlive() {
+    try { if (keepAlive) keepAlive.pause(); } catch (e) {}
+  }
+
+  function unlock() {
+    applySession();
+    startKeepAlive();
     const c = ensure();
     if (c) {
       try {
@@ -51,8 +66,8 @@
         try { if (keepAlive) keepAlive.pause(); } catch (e) {}
         return;
       }
-      if (keepAlive && unlocked) { try { const p = keepAlive.play(); if (p && p.catch) p.catch(function () { unlocked = false; }); } catch (e) {} }
-      if (ctx && ctx.state !== 'running') { ctx.resume().catch(function () {}); unlocked = false; }
+      if (enabled && keepAlive && unlocked) { try { const p = keepAlive.play(); if (p && p.catch) p.catch(function () { unlocked = false; }); } catch (e) {} }
+      if (enabled && ctx && ctx.state !== 'running') { ctx.resume().catch(function () {}); unlocked = false; }
     });
   }
 
@@ -99,7 +114,12 @@
   };
 
   G.audio = {
-    setEnabled: function (v) { enabled = !!v; },
+    setEnabled: function (v) {
+      enabled = !!v;
+      applySession();
+      if (enabled) { startKeepAlive(); if (ctx && ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () {}); }
+      else { stopKeepAlive(); if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend().catch(function () {}); }
+    },
     isEnabled: function () { return enabled; },
     play: function (name) {
       if (!enabled || !SOUNDS[name]) return;
